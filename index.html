@@ -1235,190 +1235,70 @@
   <!-- ================= ASSISTANT WIDGET ================= -->
   <div id="widgetAmbient"><i></i><i></i><i></i><i></i></div>
 
-  <div id="fabTooltip">Ask Tapendu's <span>AI Agent</span> 👋</div>
+  <div id="fabTooltip"><i class="tip-pulse" aria-hidden="true"></i>I am <span>Tapendu's agent</span></div>
 
   <div id="fabHolder">
     <button id="assistantFab" type="button" aria-label="Open AI Agent Assistant" aria-haspopup="dialog">
-      <span class="fab-pulse-aura"></span>
-      <span class="fab-glow-ring"></span>
-      <span class="fab-dot"></span>
-      <div class="ai-agent-icon">
-        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="mascot-svg" role="img"
-          aria-label="AI Buddy Mascot">
-          <defs>
-            <linearGradient id="widget-mascot-helmet" x1="25%" y1="10%" x2="75%" y2="95%">
-              <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="65%" stop-color="#EFF4FB" />
-              <stop offset="100%" stop-color="#D5E1F0" />
-            </linearGradient>
-            <linearGradient id="widget-mascot-helmet-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9" />
-              <stop offset="100%" stop-color="#A5BCCC" stop-opacity="0.6" />
-            </linearGradient>
-            <linearGradient id="widget-mascot-visor" x1="50%" y1="0%" x2="50%" y2="100%">
-              <stop offset="0%" stop-color="#0E162B" />
-              <stop offset="50%" stop-color="#080D1D" />
-              <stop offset="100%" stop-color="#03060F" />
-            </linearGradient>
-            <linearGradient id="widget-mascot-visor-rim" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.5" />
-              <stop offset="100%" stop-color="#1E3A6E" stop-opacity="0.25" />
-            </linearGradient>
-            <radialGradient id="widget-mascot-beacon" cx="40%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#E0FBFF" />
-              <stop offset="45%" stop-color="#00E5FF" />
-              <stop offset="100%" stop-color="#0284C7" />
-            </radialGradient>
-            <linearGradient id="widget-mascot-body" x1="30%" y1="20%" x2="70%" y2="100%">
-              <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="60%" stop-color="#ECF2FA" />
-              <stop offset="100%" stop-color="#C9D9EC" />
-            </linearGradient>
-            <linearGradient id="widget-mascot-arm" x1="20%" y1="10%" x2="80%" y2="90%">
-              <stop offset="0%" stop-color="#F4F8FD" />
-              <stop offset="100%" stop-color="#C5D6E8" />
-            </linearGradient>
-            <linearGradient id="widget-mascot-ear" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="100%" stop-color="#B8CBDF" />
-            </linearGradient>
-            <filter id="widget-mascot-glow-filter" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="0" stdDeviation="1.5" flood-color="#00E5FF" flood-opacity="0.85" />
-            </filter>
-          </defs>
-          <g class="mascot-bob-group">
-            <!-- Body layer -->
-            <g class="mascot-body-layer">
-              <path d="M 33 63 C 30 74 30 86 34.5 91 C 37.5 94.5 62.5 94.5 65.5 91 C 70 86 70 74 67 63 Z"
-                fill="url(#widget-mascot-body)" stroke="url(#widget-mascot-helmet-stroke)" stroke-width="1" />
-              <path d="M 36 67 C 42 70 58 70 64 67" stroke="#BDD0E4" stroke-width="0.8" stroke-linecap="round"
-                fill="none" />
-              <rect x="22" y="65" width="10" height="17" rx="5" transform="rotate(16 27 73.5)"
-                fill="url(#widget-mascot-arm)" stroke="url(#widget-mascot-helmet-stroke)" stroke-width="0.8" />
-              <rect x="68" y="65" width="10" height="17" rx="5" transform="rotate(-16 73 73.5)"
-                fill="url(#widget-mascot-arm)" stroke="url(#widget-mascot-helmet-stroke)" stroke-width="0.8" />
-              <g class="mascot-badge" filter="url(#widget-mascot-glow-filter)">
-                <circle cx="50" cy="78" r="8" fill="#070E1E" stroke="#00E5FF" stroke-width="1.3" />
-                <circle cx="50" cy="78" r="6.8" fill="#00E5FF" opacity="0.08" />
-                <text x="50" y="80.8" text-anchor="middle"
-                  font-family="'Instrument Sans', 'Inter', system-ui, -apple-system, sans-serif" font-weight="800"
-                  font-size="6.8" fill="#00E5FF" letter-spacing="0.4">TP</text>
-              </g>
-            </g>
-            <rect x="42" y="60.5" width="16" height="5" rx="2.5" fill="#B4C7DD" />
-            <!-- Head layer -->
-            <g class="mascot-head-layer">
-              <path d="M 50 11.5 L 50 18" stroke="#9BB2C8" stroke-width="2.6" stroke-linecap="round" />
-              <path d="M 47 18 C 47 16.6 53 16.6 53 18" fill="#B4C7DD" />
-              <g class="mascot-beacon-group" filter="url(#widget-mascot-glow-filter)">
-                <circle cx="50" cy="7.5" r="4.2" fill="url(#widget-mascot-beacon)" class="mascot-beacon-dot" />
-                <circle cx="48.6" cy="6" r="1.2" fill="#FFFFFF" opacity="0.85" />
-              </g>
-              <rect x="15" y="30.5" width="7" height="21" rx="3.5" fill="url(#widget-mascot-ear)"
-                stroke="url(#widget-mascot-helmet-stroke)" stroke-width="0.8" />
-              <rect x="16.5" y="34.5" width="4" height="13" rx="2" fill="#091022" />
-              <circle cx="18.5" cy="41" r="1.3" fill="#00E5FF" filter="url(#widget-mascot-glow-filter)" />
-              <rect x="78" y="30.5" width="7" height="21" rx="3.5" fill="url(#widget-mascot-ear)"
-                stroke="url(#widget-mascot-helmet-stroke)" stroke-width="0.8" />
-              <rect x="79.5" y="34.5" width="4" height="13" rx="2" fill="#091022" />
-              <circle cx="81.5" cy="41" r="1.3" fill="#00E5FF" filter="url(#widget-mascot-glow-filter)" />
-              <rect x="20" y="17" width="60" height="47" rx="23.5" fill="url(#widget-mascot-helmet)"
-                stroke="url(#widget-mascot-helmet-stroke)" stroke-width="1.2" />
-              <path d="M 31 21 C 40 18.5 60 18.5 69 21 C 64 19.8 36 19.8 31 21 Z" fill="#FFFFFF" opacity="0.75" />
-              <rect x="26.5" y="23.5" width="47" height="34" rx="17" fill="url(#widget-mascot-visor)"
-                stroke="url(#widget-mascot-visor-rim)" stroke-width="1.2" />
-              <path d="M 31 27 C 40 25.2 60 25.2 69 27 C 64 28 36 28 31 27 Z" fill="#FFFFFF" opacity="0.14" />
-              <ellipse cx="34.5" cy="43.5" rx="2.5" ry="1.4" fill="#00E5FF" opacity="0.22" />
-              <ellipse cx="65.5" cy="43.5" rx="2.5" ry="1.4" fill="#00E5FF" opacity="0.22" />
-              <g class="mascot-eyes" filter="url(#widget-mascot-glow-filter)">
-                <path d="M 37.5 40.8 C 38.8 36.8 44.2 36.8 45.5 40.8" stroke="#00E5FF" stroke-width="3.2"
-                  stroke-linecap="round" fill="none" class="mascot-eye mascot-eye-left" />
-                <path d="M 54.5 40.8 C 55.8 36.8 61.2 36.8 62.5 40.8" stroke="#00E5FF" stroke-width="3.2"
-                  stroke-linecap="round" fill="none" class="mascot-eye mascot-eye-right" />
-              </g>
-              <path d="M 47.8 47.8 Q 50 49.6 52.2 47.8" stroke="#00E5FF" stroke-width="1.3" stroke-linecap="round"
-                fill="none" opacity="0.65" />
-            </g>
-          </g>
-        </svg>
-      </div>
+      <div class="ai-agent-icon" role="img" aria-label="AI Buddy Mascot"></div>
     </button>
   </div>
 
   <div id="panelFrame">
     <div id="assistantPanel" role="dialog" aria-modal="true" aria-label="Assistant chat">
       <div class="ap-head">
-        <div class="ap-avatar">
-          <div class="avatar-glow-ring"></div>
-          <svg viewBox="0 0 28 28" fill="none" class="avatar-agent-svg" xmlns="http://www.w3.org/2000/svg">
-            <path d="M14 3.5V6" stroke="url(#agentAvGrad)" stroke-width="1.8" stroke-linecap="round" />
-            <circle cx="14" cy="3" r="1.5" fill="#00C2A8" />
-            <rect x="4.5" y="6" width="19" height="15" rx="5" fill="url(#agentAvBg)" stroke="url(#agentAvGrad)"
-              stroke-width="1.6" />
-            <rect x="2.5" y="10.5" width="2" height="6" rx="1" fill="#C9A24B" />
-            <rect x="23.5" y="10.5" width="2" height="6" rx="1" fill="#C9A24B" />
-            <rect x="7" y="9.5" width="14" height="6.5" rx="3.2" fill="#060A14" />
-            <circle cx="10.5" cy="12.8" r="1.5" fill="#00C2A8" class="agent-eye" />
-            <circle cx="17.5" cy="12.8" r="1.5" fill="#00C2A8" class="agent-eye" />
-            <path d="M11.5 17.8C12.3 18.8 15.7 18.8 16.5 17.8" stroke="#E7CD8E" stroke-width="1.3"
-              stroke-linecap="round" />
-            <defs>
-              <linearGradient id="agentAvGrad" x1="4" y1="3" x2="24" y2="22" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#E7CD8E" />
-                <stop offset="0.5" stop-color="#C9A24B" />
-                <stop offset="1" stop-color="#8B7CF0" />
-              </linearGradient>
-              <linearGradient id="agentAvBg" x1="5" y1="6" x2="23" y2="21" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#1e2c4e" />
-                <stop offset="1" stop-color="#0d1529" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
+        <div class="ap-avatar" role="img" aria-label="AI Buddy Avatar"></div>
         <div class="ap-title">
-          <div class="name">Tapendu's Agent <span class="ai-badge">AI</span></div>
-          <div class="status"><i class="status-live-dot"></i>Online — ask me anything</div>
+          <div class="status"><i class="status-live-dot"></i>Online</div>
+          <div class="name">Tapendu's Agent</div>
+          <div class="subtitle">Ask about his work, AI stack, or projects.</div>
         </div>
-        <button class="ap-close" id="apClose" type="button" aria-label="Close chat" title="Close">✕</button>
+        <div class="ap-head-actions">
+          <button class="ap-reset" id="apReset" type="button" aria-label="New conversation" title="New conversation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+          <button class="ap-close" id="apClose" type="button" aria-label="Close chat" title="Close">✕</button>
+        </div>
       </div>
 
       <div class="ap-body" id="apBody">
-        <div class="msg bot">Hey! I can answer quick questions about Tapendu's work, skills, and projects. Try one
-          below, or type your own 👇</div>
         <div class="ap-suggestions" id="apSuggestions">
           <button class="chip" type="button" data-q="What does Tapendu do at Cognizant?">
-            <span class="chip-icon">✦</span>
             <span class="chip-text">What does Tapendu do at Cognizant?</span>
-            <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6" />
+            <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
             </svg>
           </button>
           <button class="chip" type="button" data-q="What AI tools does he use daily?">
-            <span class="chip-icon">✦</span>
             <span class="chip-text">What AI tools does he use daily?</span>
-            <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6" />
+            <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
             </svg>
           </button>
           <button class="chip" type="button" data-notify="true">
-            <span class="chip-icon">📬</span>
             <span class="chip-text">Notify Tapendu</span>
-            <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6" />
+            <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
             </svg>
           </button>
         </div>
       </div>
 
       <div class="ap-input-row">
-        <input type="text" id="apInput" placeholder="Ask a question…" autocomplete="off">
-        <button class="ap-send" id="apSend" type="button" aria-label="Send message" title="Send">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M22 2 11 13" />
-            <path d="M22 2 15 22l-4-9-9-4 20-7z" />
-          </svg>
-        </button>
+        <div class="ap-pill-box">
+          <input type="text" id="apInput" placeholder="Ask anything..." autocomplete="off">
+          <button class="ap-send" id="apSend" type="button" aria-label="Send message" title="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>

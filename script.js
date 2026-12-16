@@ -38,6 +38,10 @@ function triggerHeroChoreography() {
         requestAnimationFrame(sweep);
       });
     }, 680);
+    // Start companion greeting halfway closer to hero text end (~1020ms into phase 2 = ~440ms before 1460ms end)
+    setTimeout(() => {
+      if (typeof window.__runAgentEntrance === 'function') window.__runAgentEntrance();
+    }, 1020);
   }, 1060);
 }
 
@@ -799,7 +803,7 @@ if (aiTile && blurLines.length) {
         blurLines.forEach(line => line.classList.remove('in'));
       }
     });
-  }, { threshold: 0.4 });
+  }, { threshold: 0.15 });
   blurIO.observe(aiTile);
 }
 
@@ -1022,18 +1026,193 @@ const apSendBtn = document.getElementById('apSend');
 const apSuggestions = document.getElementById('apSuggestions');
 const initialApBodyHTML = apBody ? apBody.innerHTML : '';
 
-// ── Initialize Reusable AI Mascot Component in Corner Widget ──
+// ── Initialize Reusable AI Mascot Component in Corner Widget & Chat Header ──
 const widgetMascotContainer = document.querySelector('#assistantFab .ai-agent-icon');
-if (widgetMascotContainer && typeof window.createMascot === 'function') {
-  window.widgetMascot = window.createMascot(widgetMascotContainer, {
-    id: 'widget-mascot',
-    size: '100%'
+const panelMascotContainer = document.querySelector('#panelFrame .ap-avatar');
+let mascotMoodResetTimer = null;
+let widgetLeaveTimer = null;
+let isAgentIntroActive = false;
+let isCursorActive = false;
+let cursorIdleTimer = null;
+
+if (typeof window.createMascot === 'function') {
+  if (widgetMascotContainer) {
+    window.widgetMascot = window.createMascot(widgetMascotContainer, {
+      id: 'widget-mascot',
+      size: '100%',
+      mood: 'idle'
+    });
+  }
+  if (panelMascotContainer) {
+    window.panelMascot = window.createMascot(panelMascotContainer, {
+      id: 'panel-mascot',
+      size: '100%',
+      mood: 'attentive'
+    });
+  }
+}
+
+const assistantPanelEl = document.getElementById('assistantPanel');
+const apResetBtn = document.getElementById('apReset');
+const PANEL_IDLE_POSES = ['attentive', 'curious', 'idle', 'wink', 'wave', 'cheer'];
+let panelPoseTimer = null;
+let panelPoseIdx = 0;
+
+function stopPanelPoseShowcase() {
+  if (panelPoseTimer) {
+    clearInterval(panelPoseTimer);
+    panelPoseTimer = null;
+  }
+}
+
+function startPanelPoseShowcase() {
+  stopPanelPoseShowcase();
+  if (!window.panelMascot || !assistantPanelEl || assistantPanelEl.classList.contains('is-chatting')) return;
+  panelPoseIdx = 0;
+  window.panelMascot.setMood('wave');
+  setTimeout(() => {
+    if (window.panelMascot && assistantPanelEl && !assistantPanelEl.classList.contains('is-chatting') && panelFrame && panelFrame.classList.contains('open')) {
+      window.panelMascot.setMood('attentive');
+    }
+  }, 1450);
+
+  panelPoseTimer = setInterval(() => {
+    if (!panelFrame || !panelFrame.classList.contains('open') || !assistantPanelEl || assistantPanelEl.classList.contains('is-chatting')) {
+      stopPanelPoseShowcase();
+      return;
+    }
+    panelPoseIdx = (panelPoseIdx + 1) % PANEL_IDLE_POSES.length;
+    window.panelMascot.setMood(PANEL_IDLE_POSES[panelPoseIdx]);
+  }, 3400);
+}
+
+function enterChattingMode() {
+  stopPanelPoseShowcase();
+  if (assistantPanelEl) assistantPanelEl.classList.add('is-chatting');
+  const sugEl = document.getElementById('apSuggestions');
+  if (sugEl) sugEl.style.display = 'none';
+}
+
+function setActiveMascotMood(target, mood, revertAfterMs) {
+  if (!target || typeof target.setMood !== 'function') return;
+  target.setMood(mood);
+  if (revertAfterMs) {
+    clearTimeout(mascotMoodResetTimer);
+    mascotMoodResetTimer = setTimeout(() => {
+      if (target.getMood && target.getMood() === mood) {
+        target.setMood(panelFrame && panelFrame.classList.contains('open') ? 'attentive' : 'idle');
+      }
+    }, revertAfterMs);
+  }
+}
+
+// Hero-ending entrance greeting choreography:
+// Scales slightly larger + performs warm hand-wave "hi" + displays "I am Tapendu's agent" simultaneously,
+// then shrinks cleanly back down & hides the message before entering cursor-follow / calm float state.
+window.__runAgentEntrance = function runAgentEntranceGreeting() {
+  if (prefersReduced || !fabHolder || !window.widgetMascot) return;
+  if (panelFrame && panelFrame.classList.contains('open')) return;
+
+  isAgentIntroActive = true;
+  const tooltip = document.getElementById('fabTooltip');
+  fabHolder.classList.add('agent-greet-focus');
+  window.widgetMascot.setMood('wave');
+  if (tooltip) {
+    tooltip.classList.remove('is-leaving');
+    tooltip.innerHTML = '<i class="tip-pulse" aria-hidden="true"></i>I am <span>Tapendu\'s agent</span>';
+    tooltip.classList.add('intro-callout');
+    // Force clean frame so blur+spring enter always animates from initial hidden state
+    void tooltip.offsetWidth;
+    requestAnimationFrame(() => {
+      if (isAgentIntroActive) tooltip.classList.add('show');
+    });
+  }
+
+  setTimeout(() => {
+    fabHolder.classList.remove('agent-greet-focus');
+    if (tooltip) {
+      // Keep 'intro-callout' anchored during fade-out so position never jumps while disappearing!
+      tooltip.classList.add('is-leaving');
+      tooltip.classList.remove('show');
+      setTimeout(() => {
+        if (!tooltip.classList.contains('show')) {
+          tooltip.classList.remove('intro-callout', 'is-leaving');
+          tooltip.innerHTML = '<i class="tip-pulse" aria-hidden="true"></i>Ask Tapendu\'s <span>AI Agent</span>';
+        }
+      }, 520);
+    }
+    isAgentIntroActive = false;
+    if (window.widgetMascot && (!panelFrame || !panelFrame.classList.contains('open'))) {
+      if (!isCursorActive) {
+        window.widgetMascot.setGaze(0, 0);
+        window.widgetMascot.setMood('idle');
+      } else {
+        window.widgetMascot.setMood('attentive');
+      }
+    }
+  }, 1550);
+};
+
+// Continuous cursor gaze & expression tracking; returns cleanly to calm floating idle when inactive
+if (window.matchMedia('(pointer: fine)').matches) {
+  let gazeRaf = null;
+  let lastClientX = 0;
+  let lastClientY = 0;
+
+  function scheduleCursorIdleReturn() {
+    clearTimeout(cursorIdleTimer);
+    cursorIdleTimer = setTimeout(() => {
+      isCursorActive = false;
+      const isOpen = panelFrame && panelFrame.classList.contains('open');
+      if (!isOpen && window.widgetMascot && !isAgentIntroActive) {
+        window.widgetMascot.setGaze(0, 0);
+        if (window.widgetMascot.getMood && window.widgetMascot.getMood() !== 'wave') {
+          window.widgetMascot.setMood('idle');
+        }
+      } else if (isOpen && window.panelMascot) {
+        window.panelMascot.setGaze(0, 0);
+      }
+    }, 2400);
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
+    isCursorActive = true;
+    scheduleCursorIdleReturn();
+
+    if (gazeRaf) return;
+    gazeRaf = requestAnimationFrame(() => {
+      gazeRaf = null;
+      const isOpen = panelFrame && panelFrame.classList.contains('open');
+      const activeMascot = isOpen ? window.panelMascot : window.widgetMascot;
+      if (!activeMascot || !activeMascot.element) return;
+      const rect = activeMascot.element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = (lastClientX - cx) / Math.max(window.innerWidth * 0.35, 180);
+      const dy = (lastClientY - cy) / Math.max(window.innerHeight * 0.35, 180);
+      activeMascot.setGaze(Math.max(-1, Math.min(1, dx)), Math.max(-1, Math.min(1, dy)));
+    });
+  }, { passive: true });
+
+  document.addEventListener('mouseleave', () => {
+    isCursorActive = false;
+    clearTimeout(cursorIdleTimer);
+    if (window.widgetMascot && !isAgentIntroActive) {
+      window.widgetMascot.setGaze(0, 0);
+      window.widgetMascot.setMood('idle');
+    }
+    if (window.panelMascot) window.panelMascot.setGaze(0, 0);
   });
 }
 
 // ── Panel open / close helpers (outer scope so pingBtn can reach them) ─────
 function openPanel() {
   if (!panelFrame) return;
+  isAgentIntroActive = false;
+  if (fabHolder) fabHolder.classList.remove('agent-greet-focus');
   panelFrame.classList.add('open');
   if (fab) fab.classList.add('is-open');
   document.body.classList.add('chat-is-open');
@@ -1043,30 +1222,51 @@ function openPanel() {
   if (toTopEl) toTopEl.classList.add('chat-left-shift');
   const apBodyEl = document.getElementById('apBody');
   if (apBodyEl) apBodyEl.scrollTop = apBodyEl.scrollHeight;
+  if (assistantPanelEl && assistantPanelEl.classList.contains('is-chatting')) {
+    setActiveMascotMood(window.panelMascot, 'cheer', 1350);
+  } else {
+    startPanelPoseShowcase();
+  }
   setTimeout(() => { if (apInput) apInput.focus(); }, 280);
 }
 
 function closePanel() {
   if (!panelFrame) return;
+  stopPanelPoseShowcase();
   panelFrame.classList.remove('open');
   if (fab) fab.classList.remove('is-open');
   document.body.classList.remove('chat-is-open');
   const toTopEl = document.getElementById('toTop');
   if (toTopEl) toTopEl.classList.remove('chat-left-shift');
+  setActiveMascotMood(window.widgetMascot, 'wink', 1100);
 }
 
 if (fabHolder && fab && panelFrame) {
   // Show tooltip on hover only when closed
   fabHolder.addEventListener('mouseenter', () => {
+    clearTimeout(widgetLeaveTimer);
+    if (window.widgetMascot) window.widgetMascot.setMood('wave');
     const tooltip = document.getElementById('fabTooltip');
     if (!panelFrame.classList.contains('open') && tooltip) {
+      if (!isAgentIntroActive) {
+        tooltip.classList.remove('intro-callout', 'is-leaving');
+        tooltip.innerHTML = '<i class="tip-pulse" aria-hidden="true"></i>Ask Tapendu\'s <span>AI Agent</span>';
+      }
       tooltip.classList.add('show');
     }
   });
 
   fabHolder.addEventListener('mouseleave', () => {
     const tooltip = document.getElementById('fabTooltip');
-    if (tooltip) tooltip.classList.remove('show');
+    if (tooltip && !isAgentIntroActive) tooltip.classList.remove('show');
+    if (window.widgetMascot && !panelFrame.classList.contains('open') && !isAgentIntroActive) {
+      window.widgetMascot.setMood('attentive');
+      widgetLeaveTimer = setTimeout(() => {
+        if (!panelFrame.classList.contains('open') && window.widgetMascot && !isAgentIntroActive) {
+          window.widgetMascot.setMood('idle');
+        }
+      }, 1800);
+    }
   });
 
   fab.addEventListener('click', () => {
@@ -1077,6 +1277,12 @@ if (fabHolder && fab && panelFrame) {
     apCloseBtn.addEventListener('click', closePanel);
   }
 
+  if (apResetBtn) {
+    apResetBtn.addEventListener('click', () => {
+      if (typeof resetToFreshChat === 'function') resetToFreshChat();
+    });
+  }
+
   // Close on Escape key
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && panelFrame.classList.contains('open')) {
@@ -1084,34 +1290,99 @@ if (fabHolder && fab && panelFrame) {
     }
   });
 
-// ── Chat bubble helpers (outer scope — used by both widget and notify flow) ──
+const USER_AVATAR_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+const BOT_MINI_FACE_SVG = '<svg class="mini-face" viewBox="0 0 203 280" fill="none" aria-hidden="true"><ellipse cx="68.5" cy="156.5" rx="10" ry="12" fill="#FFF3CF"/><ellipse cx="138.8" cy="156.3" rx="10" ry="12" fill="#FFF3CF"/><path d="M 91 171 Q 103.6 184 116 171" stroke="#FFF3CF" stroke-width="7" stroke-linecap="round" fill="none"/></svg>';
+
+function createSenderAvatar(who) {
+  const av = document.createElement('div');
+  av.className = 'msg-avatar ' + (who === 'user' ? 'user-av' : 'bot-av');
+  if (who === 'user') {
+    av.innerHTML = USER_AVATAR_SVG;
+  } else {
+    av.innerHTML = '<img src="assets/agent-body.png" alt="Tapendu\'s Agent" draggable="false" />' + BOT_MINI_FACE_SVG;
+  }
+  return av;
+}
+
+// ── Chat bubble helpers (WhatsApp-style sender attribution & avatars) ──
 function addMsg(text, who) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + who;
-  div.textContent = text;
+  enterChattingMode();
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + who;
+
+  const av = createSenderAvatar(who);
+
+  const content = document.createElement('div');
+  content.className = 'msg-content';
+
+  const sender = document.createElement('span');
+  sender.className = 'msg-sender';
+  sender.textContent = who === 'user' ? 'You' : "Tapendu's Agent";
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg ' + who;
+  bubble.textContent = text;
+
+  content.appendChild(sender);
+  content.appendChild(bubble);
+  row.appendChild(av);
+  row.appendChild(content);
+
   const apBodyEl = document.getElementById('apBody');
   if (apBodyEl) {
-    apBodyEl.appendChild(div);
+    apBodyEl.appendChild(row);
     apBodyEl.scrollTop = apBodyEl.scrollHeight;
   }
-  return div;
+  if (who === 'bot' && panelFrame && panelFrame.classList.contains('open')) {
+    setActiveMascotMood(window.panelMascot, 'cheer', 1350);
+  }
+  return row;
 }
 
 function showTyping() {
+  enterChattingMode();
+  const existing = document.getElementById('typingIndicator');
+  if (existing) existing.remove();
+
+  const row = document.createElement('div');
+  row.className = 'msg-row bot typing-row';
+  row.id = 'typingIndicator';
+
+  const av = createSenderAvatar('bot');
+
+  const content = document.createElement('div');
+  content.className = 'msg-content';
+
+  const sender = document.createElement('span');
+  sender.className = 'msg-sender';
+  sender.textContent = "Tapendu's Agent";
+
   const t = document.createElement('div');
   t.className = 'typing';
-  t.id = 'typingIndicator';
   t.innerHTML = '<i></i><i></i><i></i>';
+
+  content.appendChild(sender);
+  content.appendChild(t);
+  row.appendChild(av);
+  row.appendChild(content);
+
   const apBodyEl = document.getElementById('apBody');
   if (apBodyEl) {
-    apBodyEl.appendChild(t);
+    apBodyEl.appendChild(row);
     apBodyEl.scrollTop = apBodyEl.scrollHeight;
+  }
+  if (window.panelMascot) {
+    clearTimeout(mascotMoodResetTimer);
+    window.panelMascot.setMood('curious');
   }
 }
 
 function hideTyping() {
   const t = document.getElementById('typingIndicator');
   if (t) t.remove();
+  if (window.panelMascot && window.panelMascot.getMood && window.panelMascot.getMood() === 'curious') {
+    window.panelMascot.setMood('attentive');
+  }
 }
 
 // ── Notify-flow state (outer scope so pingBtn and startNotifyFlow share it) ──
@@ -1204,6 +1475,9 @@ function startNotifyFlow() {
     conversationHistory.length = 0;
     chatMode = 'normal';
     notifyData = { name: '', contact: '', purpose: '' };
+    if (assistantPanelEl) {
+      assistantPanelEl.classList.remove('is-chatting');
+    }
     if (apBody) {
       apBody.innerHTML = initialApBodyHTML;
       apBody.scrollTop = 0;
@@ -1211,6 +1485,9 @@ function startNotifyFlow() {
     if (apInput) {
       apInput.value = '';
       apInput.focus();
+    }
+    if (panelFrame && panelFrame.classList.contains('open')) {
+      startPanelPoseShowcase();
     }
   }
 
@@ -1829,8 +2106,10 @@ if (currentYearEl) {
 
     const cs = getComputedStyle(headline);
     fontSizePx = parseFloat(cs.fontSize) || 82;
-    const step = Math.max(1.35, Math.min(1.85, fontSizePx / 48));
-    dotR = Math.max(0.56, Math.min(0.88, step * 0.46));
+    const step = fontSizePx < 54
+      ? Math.max(0.88, Math.min(1.32, fontSizePx / 34))
+      : Math.max(1.35, Math.min(1.85, fontSizePx / 48));
+    dotR = Math.max(0.42, Math.min(0.88, step * 0.47));
 
     const off = document.createElement('canvas');
     const sScale = 2;
@@ -1932,7 +2211,9 @@ if (currentYearEl) {
     }
 
     const elapsedPhase2 = now - phase2Time;
-    const radius = Math.max(62, Math.min(122, fontSizePx * 1.2));
+    const radius = fontSizePx < 54
+      ? Math.max(46, Math.min(82, fontSizePx * 1.75))
+      : Math.max(62, Math.min(122, fontSizePx * 1.2));
     const r2 = radius * radius;
     const springK = 0.076;
     const damp = 0.835;
@@ -2195,8 +2476,8 @@ if (currentYearEl) {
       interactiveUnlocked = true;
     }
 
-    // Recompute ring-centered cursor proximity & specular angle while pointer is active
-    if (pointerInHero && window.innerWidth >= 1024) {
+    // Recompute ring-centered cursor/touch proximity & specular angle while pointer is active
+    if (pointerInHero) {
       const rr = ringsEl.getBoundingClientRect();
       if (rr.width > 20) {
         const cx = rr.left + rr.width * 0.5;
@@ -2301,6 +2582,26 @@ if (currentYearEl) {
       pointerX = e.clientX;
       pointerY = e.clientY;
     }
+  }, { passive: true });
+
+  heroEl.addEventListener('touchstart', (e) => {
+    if (e.touches[0]) {
+      pointerInHero = true;
+      pointerX = e.touches[0].clientX;
+      pointerY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  heroEl.addEventListener('touchmove', (e) => {
+    if (e.touches[0]) {
+      pointerInHero = true;
+      pointerX = e.touches[0].clientX;
+      pointerY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  heroEl.addEventListener('touchend', () => {
+    setTimeout(() => { pointerInHero = false; }, 350);
   }, { passive: true });
 
   document.addEventListener('mouseleave', () => {
