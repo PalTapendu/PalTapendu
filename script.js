@@ -50,30 +50,37 @@ if (prefersReduced) {
   if (loader) loader.classList.add('hide');
   triggerHeroChoreography();
 } else {
-  let loadPct = 0;
-  let portraitReady = Boolean(heroPortraitImg && heroPortraitImg.complete);
+  const isWarmSession = (() => {
+    try { return sessionStorage.getItem('tp_visited') === '1'; } catch { return false; }
+  })();
+  let loadPct = isWarmSession ? 45 : 15;
+  let portraitReady = Boolean(heroPortraitImg && heroPortraitImg.complete && heroPortraitImg.naturalWidth > 0);
   let elapsedLoaderMs = 0;
+  let loaderFinished = false;
   if (heroPortraitImg && !portraitReady) {
     heroPortraitImg.addEventListener('load', () => { portraitReady = true; }, { once: true });
     heroPortraitImg.addEventListener('error', () => { portraitReady = true; }, { once: true });
   }
   const loadTimer = setInterval(() => {
-    elapsedLoaderMs += 120;
-    loadPct += Math.random() * 18;
-    const canFinish = portraitReady || elapsedLoaderMs >= 2400;
+    if (loaderFinished) return;
+    elapsedLoaderMs += 60;
+    const canFinish = portraitReady || elapsedLoaderMs >= 3200;
+    loadPct += canFinish ? (isWarmSession ? 30 : 20) : 5.5;
     if (loadPct >= 100 && canFinish) {
+      loaderFinished = true;
       loadPct = 100;
       if (loaderFill) loaderFill.style.width = '100%';
       clearInterval(loadTimer);
+      try { sessionStorage.setItem('tp_visited', '1'); } catch {}
       setTimeout(() => {
         if (loader) loader.classList.add('hide');
         triggerHeroChoreography();
-      }, 250);
+      }, isWarmSession ? 120 : 180);
     } else {
-      const capped = canFinish ? Math.min(99, loadPct) : Math.min(92, loadPct);
+      const capped = canFinish ? Math.min(99, loadPct) : Math.min(88, loadPct);
       if (loaderFill) loaderFill.style.width = capped + '%';
     }
-  }, 120);
+  }, 60);
 }
 
 /* ============================================================
@@ -95,14 +102,14 @@ const PARTICLE_COLORS = [
 function resize() {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight;
-  const density = Math.min(80, Math.floor((W * H) / 17000));
+  const density = Math.min(38, Math.floor((W * H) / 30000));
   particles = Array.from({ length: density }, () => ({
     x: Math.random() * W,
     y: Math.random() * H,
     vx: (Math.random() - 0.5) * 0.35,
     vy: (Math.random() - 0.5) * 0.35,
-    r: Math.random() * 1.6 + 0.6,
-    color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)]
+    r: Math.random() * 1.5 + 0.7,
+    cIdx: Math.floor(Math.random() * PARTICLE_COLORS.length)
   }));
 }
 window.addEventListener('resize', resize);
@@ -121,9 +128,11 @@ window.addEventListener('click', e => {
   }
 });
 
-const LINK_DIST = 120, MOUSE_DIST = 175;
+const LINK_DIST = 120, LINK_DIST_SQ = 14400, MOUSE_DIST = 175, MOUSE_DIST_SQ = 30625;
 
 function tickCanvas() {
+  if (!prefersReduced && isTabVisible && isCanvasInView) requestAnimationFrame(tickCanvas);
+
   ctx.clearRect(0, 0, W, H);
 
   // Render & update shockwave ripples
@@ -143,15 +152,16 @@ function tickCanvas() {
   }
 
   // Update particles
-  for (let p of particles) {
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
     p.x += p.vx; p.y += p.vy;
     if (p.x < 0 || p.x > W) p.vx *= -1;
     if (p.y < 0 || p.y > H) p.vy *= -1;
 
-    // Repel or magnetize to mouse
     if (mouse.active) {
-      const dx = p.x - mouse.x, dy = p.y - mouse.y, dist = Math.hypot(dx, dy);
-      if (dist < MOUSE_DIST && dist > 0) {
+      const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
+      if (d2 < MOUSE_DIST_SQ && d2 > 0.001) {
+        const dist = Math.sqrt(d2);
         const f = (MOUSE_DIST - dist) / MOUSE_DIST;
         p.x += (dx / dist) * f * 1.1;
         p.y += (dy / dist) * f * 1.1;
@@ -159,39 +169,53 @@ function tickCanvas() {
     }
   }
 
-  // Draw connecting constellation lines
+  // Batched constellation lines (2 opacity bands + mouse links = ~3 strokes vs 150+ strokes/frame)
+  ctx.lineWidth = 0.85;
+  const nearEdges = [];
+  const farEdges = [];
   for (let i = 0; i < particles.length; i++) {
+    const a = particles[i];
     for (let j = i + 1; j < particles.length; j++) {
-      const a = particles[i], b = particles[j];
-      const dx = a.x - b.x, dy = a.y - b.y, dist = Math.hypot(dx, dy);
-      if (dist < LINK_DIST) {
-        ctx.strokeStyle = `rgba(139,147,169,${0.12 * (1 - dist / LINK_DIST)})`;
-        ctx.lineWidth = 0.85;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const b = particles[j];
+      const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+      if (d2 < LINK_DIST_SQ) {
+        if (d2 < 5200) nearEdges.push(a.x, a.y, b.x, b.y);
+        else farEdges.push(a.x, a.y, b.x, b.y);
       }
     }
     if (mouse.active) {
-      const a = particles[i];
-      const dx = a.x - mouse.x, dy = a.y - mouse.y, dist = Math.hypot(dx, dy);
-      if (dist < MOUSE_DIST) {
+      const dx = a.x - mouse.x, dy = a.y - mouse.y, d2 = dx * dx + dy * dy;
+      if (d2 < MOUSE_DIST_SQ) {
+        const dist = Math.sqrt(d2);
         ctx.strokeStyle = `rgba(235, 164, 52, ${0.28 * (1 - dist / MOUSE_DIST)})`;
-        ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
       }
     }
   }
-
-  // Draw particle nodes
-  for (let p of particles) {
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = p.color;
-    ctx.shadowBlur = 4;
-    ctx.shadowColor = p.color;
-    ctx.fill();
-    ctx.shadowBlur = 0;
+  if (farEdges.length) {
+    ctx.strokeStyle = 'rgba(139,147,169,0.05)';
+    ctx.beginPath();
+    for (let i = 0; i < farEdges.length; i += 4) { ctx.moveTo(farEdges[i], farEdges[i+1]); ctx.lineTo(farEdges[i+2], farEdges[i+3]); }
+    ctx.stroke();
+  }
+  if (nearEdges.length) {
+    ctx.strokeStyle = 'rgba(139,147,169,0.11)';
+    ctx.beginPath();
+    for (let i = 0; i < nearEdges.length; i += 4) { ctx.moveTo(nearEdges[i], nearEdges[i+1]); ctx.lineTo(nearEdges[i+2], nearEdges[i+3]); }
+    ctx.stroke();
   }
 
-  if (!prefersReduced && isTabVisible && isCanvasInView) requestAnimationFrame(tickCanvas);
+  // Batched vector dots (5 fill calls total, zero shadowBlur or bitmap resampling)
+  for (let c = 0; c < PARTICLE_COLORS.length; c++) {
+    ctx.fillStyle = PARTICLE_COLORS[c];
+    ctx.beginPath();
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (p.cIdx !== c) continue;
+      ctx.rect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    }
+    ctx.fill();
+  }
 }
 
 // Pause animation loops when tab is hidden or canvas is off-screen
@@ -1299,7 +1323,7 @@ function createSenderAvatar(who) {
   if (who === 'user') {
     av.innerHTML = USER_AVATAR_SVG;
   } else {
-    av.innerHTML = '<img src="assets/agent-body.png" alt="Tapendu\'s Agent" draggable="false" />' + BOT_MINI_FACE_SVG;
+    av.innerHTML = '<img src="assets/agent/agent-body.webp" alt="Tapendu\'s Agent" draggable="false" decoding="async" />' + BOT_MINI_FACE_SVG;
   }
   return av;
 }
@@ -2093,7 +2117,7 @@ if (currentYearEl) {
     const hRect = headline.getBoundingClientRect();
     if (!hRect.width || !hRect.height) return;
 
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const boxW = Math.ceil(hRect.width);
     const boxH = Math.ceil(hRect.height);
     cw = boxW + PAD_X * 2;
@@ -2106,10 +2130,12 @@ if (currentYearEl) {
 
     const cs = getComputedStyle(headline);
     fontSizePx = parseFloat(cs.fontSize) || 82;
-    const step = fontSizePx < 54
-      ? Math.max(0.88, Math.min(1.32, fontSizePx / 34))
-      : Math.max(1.35, Math.min(1.85, fontSizePx / 48));
-    dotR = Math.max(0.42, Math.min(0.88, step * 0.47));
+    const isLowCore = (navigator.hardwareConcurrency || 8) <= 4;
+    const baseStep = fontSizePx < 54
+      ? Math.max(1.12, Math.min(1.62, fontSizePx / 27))
+      : Math.max(1.85, Math.min(2.35, fontSizePx / 37));
+    const step = isLowCore ? baseStep * 1.16 : baseStep;
+    dotR = Math.max(0.55, Math.min(1.08, step * 0.47));
 
     const off = document.createElement('canvas');
     const sScale = 2;
@@ -2118,11 +2144,14 @@ if (currentYearEl) {
     const oCtx = off.getContext('2d', { willReadFrequently: true });
     oCtx.scale(sScale, sScale);
     oCtx.textBaseline = 'middle';
+    oCtx.clearRect(0, 0, boxW, boxH);
 
+    const line2El = headline.querySelector('.anim-line-2');
+    const row2SplitY = line2El ? (line2El.getBoundingClientRect().top - hRect.top - 4) : boxH * 0.5;
     const spans = headline.querySelectorAll('.headline-cream, .headline-ai');
-    const nextParticles = [];
 
-    spans.forEach((span, idx) => {
+    // Render all spans in one pass (#ffffff for cream, #ff9900 for gold) so we need only ONE getImageData() readback
+    spans.forEach((span) => {
       const sRect = span.getBoundingClientRect();
       if (!sRect.width || !sRect.height) return;
       const isGold = span.classList.contains('headline-ai');
@@ -2131,7 +2160,6 @@ if (currentYearEl) {
       const trimmedText = rawText.replace(/\s+$/, '');
       if (!trimmedText) return;
 
-      oCtx.clearRect(0, 0, boxW, boxH);
       oCtx.font = `${scs.fontWeight} ${scs.fontSize} ${scs.fontFamily}`;
       if ('letterSpacing' in oCtx) oCtx.letterSpacing = scs.letterSpacing || '0px';
 
@@ -2143,47 +2171,49 @@ if (currentYearEl) {
       oCtx.save();
       oCtx.translate(x0, yMid);
       oCtx.scale(stretchX, 1);
-      oCtx.fillStyle = '#ffffff';
+      oCtx.fillStyle = isGold ? '#ff9900' : '#ffffff';
       oCtx.fillText(trimmedText, 0, 0);
       oCtx.restore();
+    });
 
-      const imgData = oCtx.getImageData(0, 0, off.width, off.height).data;
-      const palette = isGold ? GOLD_PALETTE : CREAM_PALETTE;
-      const rowDelay = idx >= 2 ? 120 : 0;
+    const imgData = oCtx.getImageData(0, 0, off.width, off.height).data;
+    const nextParticles = [];
 
-      for (let py = 0; py < boxH; py += step) {
-        const sy = Math.min(off.height - 1, Math.round(py * sScale));
-        for (let px = 0; px < boxW; px += step) {
-          const sx = Math.min(off.width - 1, Math.round(px * sScale));
-          const alpha = imgData[(sy * off.width + sx) * 4 + 3];
-          if (alpha > 105) {
-            const jx = (Math.random() - 0.5) * step * 0.28;
-            const jy = (Math.random() - 0.5) * step * 0.28;
-            const ox = PAD_X + px + jx;
-            const oy = PAD_Y + py + jy;
-            // Start behind Tapendu's initial center-left trail during initial reveal
-            const spawnShiftX = !phase2Started ? (160 + Math.random() * 110) : 0;
-            const spawnShiftY = !phase2Started ? ((Math.random() - 0.5) * 44) : 0;
-            nextParticles.push({
-              ox,
-              oy,
-              x: ox + spawnShiftX,
-              y: oy + spawnShiftY,
-              vx: 0,
-              vy: 0,
-              r: dotR * (0.82 + Math.random() * 0.34),
-              mass: 0.55 + Math.random() * 1.15,
-              spin: (Math.random() - 0.5) * 0.85,
-              isGold,
-              color: palette[(Math.random() * palette.length) | 0],
-              heat: 0,
-              delay: rowDelay + (boxW - px) * 0.38,
-              seed: Math.random() * Math.PI * 2
-            });
-          }
+    for (let py = 0; py < boxH; py += step) {
+      const sy = Math.min(off.height - 1, Math.round(py * sScale));
+      const rowDelay = py >= row2SplitY ? 120 : 0;
+      for (let px = 0; px < boxW; px += step) {
+        const sx = Math.min(off.width - 1, Math.round(px * sScale));
+        const pxIdx = (sy * off.width + sx) * 4;
+        const alpha = imgData[pxIdx + 3];
+        if (alpha > 105) {
+          const isGold = imgData[pxIdx + 2] < 130;
+          const palette = isGold ? GOLD_PALETTE : CREAM_PALETTE;
+          const jx = (Math.random() - 0.5) * step * 0.28;
+          const jy = (Math.random() - 0.5) * step * 0.28;
+          const ox = PAD_X + px + jx;
+          const oy = PAD_Y + py + jy;
+          const spawnShiftX = !phase2Started ? (160 + Math.random() * 110) : 0;
+          const spawnShiftY = !phase2Started ? ((Math.random() - 0.5) * 44) : 0;
+          nextParticles.push({
+            ox,
+            oy,
+            x: ox + spawnShiftX,
+            y: oy + spawnShiftY,
+            vx: 0,
+            vy: 0,
+            r: dotR * (0.82 + Math.random() * 0.34),
+            mass: 0.55 + Math.random() * 1.15,
+            spin: (Math.random() - 0.5) * 0.85,
+            isGold,
+            color: palette[(Math.random() * palette.length) | 0],
+            heat: 0,
+            delay: rowDelay + (boxW - px) * 0.38,
+            seed: Math.random() * Math.PI * 2
+          });
         }
       }
-    });
+    }
 
     if (nextParticles.length > 0) {
       particles = nextParticles;
@@ -2219,14 +2249,20 @@ if (currentYearEl) {
     const damp = 0.835;
     const tSec = now * 0.0022;
 
-    // Buckets for ultra-fast batched static drawing + dynamic glow sparks
+    // Buckets for ultra-fast batched drawing + automatic idle sleep when text is settled
     const creamPts = [];
     const goldPts = [];
-    const sparkPts = [];
+    const hotSparks = [];
+    const goldSparks = [];
+    const creamSparks = [];
+    let allSettled = !ptr.active;
 
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      if (elapsedPhase2 < p.delay) continue;
+      if (elapsedPhase2 < p.delay) {
+        allSettled = false;
+        continue;
+      }
 
       if (ptr.active) {
         const dx = p.x - ptr.x;
@@ -2240,14 +2276,12 @@ if (currentYearEl) {
           const ny = dy / d;
           const swirl = 0.48 + p.spin * 0.7;
           const drift = Math.sin(tSec * 1.8 + p.seed) * f * 0.85;
-          // Fluid vortex scatter without harsh jitter or hard perimeter ring
           p.vx += nx * force - ny * force * swirl + ptr.vx * f * 0.24 + nx * drift;
           p.vy += ny * force + nx * force * swirl + ptr.vy * f * 0.24 + ny * drift;
           p.heat = Math.min(1, p.heat + f * 0.82);
         }
       }
 
-      // Silky damped spring return back to glyph home coordinates
       p.vx += (p.ox - p.x) * springK;
       p.vy += (p.oy - p.y) * springK;
       p.vx *= damp;
@@ -2257,56 +2291,50 @@ if (currentYearEl) {
       p.heat *= 0.92;
 
       const disp = Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy);
+      if (disp > 0.09 || Math.abs(p.vx) + Math.abs(p.vy) > 0.05 || p.heat > 0.04) {
+        allSettled = false;
+      }
+
       if (p.heat > 0.06 || disp > 2.2) {
-        sparkPts.push(p);
+        const hot = Math.min(1, p.heat);
+        const sr = p.r * (1.05 + hot * 0.55);
+        if (hot > 0.45) hotSparks.push(p.x, p.y, sr);
+        else if (p.isGold) goldSparks.push(p.x, p.y, sr);
+        else creamSparks.push(p.x, p.y, sr);
       } else {
-        const shimmer = (i & 7) === 0 ? Math.sin(tSec + p.seed) * 0.16 : 0;
-        if (p.isGold) goldPts.push(p.x + shimmer, p.y, p.r);
-        else creamPts.push(p.x + shimmer, p.y, p.r);
+        if (p.isGold) goldPts.push(p.x, p.y, p.r);
+        else creamPts.push(p.x, p.y, p.r);
       }
     }
 
     ptr.vx *= 0.76;
     ptr.vy *= 0.76;
 
-    // Fast batched subpixel rect pass keeps >12,000 fine particles at locked 60fps
-    if (creamPts.length) {
-      pCtx.fillStyle = '#f5efe0';
+    const fillBatchedDots = (pts, color, grow = 0) => {
+      if (!pts.length) return;
+      pCtx.fillStyle = color;
       pCtx.beginPath();
-      for (let i = 0; i < creamPts.length; i += 3) {
-        const x = creamPts[i], y = creamPts[i + 1], r = creamPts[i + 2];
+      for (let i = 0; i < pts.length; i += 3) {
+        const x = pts[i], y = pts[i + 1], r = pts[i + 2] + grow;
         pCtx.rect(x - r, y - r, r * 2, r * 2);
       }
       pCtx.fill();
+    };
+
+    fillBatchedDots(creamPts, '#f5efe0');
+    fillBatchedDots(goldPts, 'rgba(235, 164, 52, 0.22)', 1.1);
+    fillBatchedDots(goldPts, '#f6b647');
+
+    fillBatchedDots(creamSparks, '#f5efe0');
+    fillBatchedDots(goldSparks, '#f9c462');
+    if (hotSparks.length) {
+      fillBatchedDots(hotSparks, 'rgba(255, 227, 156, 0.24)', 0.9);
+      fillBatchedDots(hotSparks, '#ffe39c');
     }
 
-    // Fast batched soft warm halo + crisp amber-gold "AI." particles (zero shadowBlur overhead)
-    if (goldPts.length) {
-      pCtx.fillStyle = 'rgba(235, 164, 52, 0.22)';
-      pCtx.beginPath();
-      for (let i = 0; i < goldPts.length; i += 3) {
-        const x = goldPts[i], y = goldPts[i + 1], gr = goldPts[i + 2] + 1.1;
-        pCtx.rect(x - gr, y - gr, gr * 2, gr * 2);
-      }
-      pCtx.fill();
-
-      pCtx.fillStyle = '#f6b647';
-      pCtx.beginPath();
-      for (let i = 0; i < goldPts.length; i += 3) {
-        const x = goldPts[i], y = goldPts[i + 1], r = goldPts[i + 2];
-        pCtx.rect(x - r, y - r, r * 2, r * 2);
-      }
-      pCtx.fill();
-    }
-
-    // Smooth circular scatter embers for displaced particles
-    for (let i = 0; i < sparkPts.length; i++) {
-      const p = sparkPts[i];
-      const hot = Math.min(1, p.heat);
-      pCtx.fillStyle = hot > 0.45 ? '#ffe39c' : (p.isGold ? '#f9c462' : p.color);
-      pCtx.beginPath();
-      pCtx.arc(p.x, p.y, p.r * (1.05 + hot * 0.55), 0, Math.PI * 2);
-      pCtx.fill();
+    if (allSettled) {
+      rafId = null;
+      return;
     }
 
     rafId = requestAnimationFrame(stepAndRender);
@@ -2326,6 +2354,9 @@ if (currentYearEl) {
     ptr.prevX = lx;
     ptr.prevY = ly;
     ptr.active = lx >= -40 && lx <= cw + 40 && ly >= -40 && ly <= ch + 40;
+    if (ptr.active && !rafId && initialBuildDone && isHeroVisible && !document.hidden) {
+      rafId = requestAnimationFrame(stepAndRender);
+    }
   }
 
   window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY), { passive: true });
@@ -2368,6 +2399,9 @@ if (currentYearEl) {
     clearTimeout(rebuildTimer);
     rebuildTimer = setTimeout(() => {
       sampleHeadlineGlyphs();
+      if (!rafId && initialBuildDone && isHeroVisible && !document.hidden) {
+        rafId = requestAnimationFrame(stepAndRender);
+      }
     }, 120);
   });
 
@@ -2546,11 +2580,7 @@ if (currentYearEl) {
       : 0.26 + Math.sin(t * 1.25) * 0.07;
     sheenOpacity += (targetSheenOp - sheenOpacity) * k;
 
-    ringsEl.style.setProperty('--ring-rx', `${curRx.toFixed(3)}deg`);
-    ringsEl.style.setProperty('--ring-ry', `${curRy.toFixed(3)}deg`);
-    ringsEl.style.setProperty('--ring-tx', `${curTx.toFixed(2)}px`);
-    ringsEl.style.setProperty('--ring-ty', `${(curTy + idleFloatY).toFixed(2)}px`);
-    ringsEl.style.setProperty('--ring-s', curScale.toFixed(4));
+    ringsEl.style.transform = `perspective(960px) translate3d(${curTx.toFixed(2)}px, ${(curTy + idleFloatY).toFixed(2)}px, 0) rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg) scale(${curScale.toFixed(4)})`;
 
     outerG.setAttribute('transform', `rotate(${outerAngle.toFixed(2)} 276 282)`);
     innerG.setAttribute(
@@ -2558,10 +2588,10 @@ if (currentYearEl) {
       `translate(${curInnerDx.toFixed(2)} ${curInnerDy.toFixed(2)}) rotate(${innerAngle.toFixed(2)} 289 269)`
     );
     sheenG.setAttribute('transform', `rotate(${sheenAngle.toFixed(2)} 276 282)`);
-    sheenG.setAttribute('opacity', sheenOpacity.toFixed(3));
+    sheenG.setAttribute('opacity', sheenOpacity.toFixed(2));
 
-    if (glintA) glintA.setAttribute('opacity', (0.76 + Math.sin(t * 1.8) * 0.16 + curProx * 0.08).toFixed(3));
-    if (glintB) glintB.setAttribute('opacity', (0.68 + Math.cos(t * 1.5) * 0.18 + curProx * 0.14).toFixed(3));
+    if (glintA) glintA.setAttribute('opacity', (0.76 + Math.sin(t * 1.8) * 0.16 + curProx * 0.08).toFixed(2));
+    if (glintB) glintB.setAttribute('opacity', (0.68 + Math.cos(t * 1.5) * 0.18 + curProx * 0.14).toFixed(2));
 
     if (isHeroInView && !document.hidden) {
       rafId = requestAnimationFrame(stepOrbit);

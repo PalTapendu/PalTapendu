@@ -394,7 +394,7 @@
       id: 'tp-mascot-' + Math.random().toString(36).slice(2, 7),
       size: null,
       mood: 'idle',
-      assetBase: 'assets/',
+      assetBase: 'assets/agent/',
       enableBlink: true,
       enableBob: true,
       className: ''
@@ -437,11 +437,11 @@
       <div class="mascot-bob-wrap">
         <div class="mascot-tilt-wrap">
           <div class="mascot-hand mascot-hand-l">
-            <img class="mascot-hand-inner" src="${base}agent-hand-l.png" alt="" draggable="false" />
+            <img class="mascot-hand-inner" src="${base}agent-hand-l.webp" alt="" draggable="false" decoding="async" />
           </div>
-          <img class="mascot-body-img" src="${base}agent-body.png" alt="AI Companion" draggable="false" />
+          <img class="mascot-body-img" src="${base}agent-body.webp" alt="AI Companion" draggable="false" decoding="async" />
           <div class="mascot-hand mascot-hand-r">
-            <img class="mascot-hand-inner" src="${base}agent-hand-r.png" alt="" draggable="false" />
+            <img class="mascot-hand-inner" src="${base}agent-hand-r.webp" alt="" draggable="false" decoding="async" />
           </div>
           ${buildVisorSVG(options.id)}
         </div>
