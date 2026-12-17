@@ -233,7 +233,7 @@
           <a href="#top" class="logo" aria-label="Tapendu Pal - Back to top">TP<span>.</span></a>
           <div class="navlinks" id="primaryNav">
             <span class="nav-hover-pill" id="navHoverPill" aria-hidden="true"></span>
-            <a href="#about">About</a>
+            <a href="#current-role">About</a>
             <a href="#skills">Skills</a>
             <a href="#projects">Projects</a>
             <a href="#experience">Experience</a>
@@ -716,25 +716,195 @@
               </div>
             </section>
 
-            <!-- ABOUT — bento -->
-            <section id="about" class="wrap">
-              <div class="section-head reveal">
-                <h2>Engineer first. AI-native by choice.</h2>
-              </div>
-              <div class="bento reveal">
-                <div class="about-editorial">
-                  <p>Tech has always been the thing I gravitate to — not just as a job, but as a hobby. Somewhere in the
-                    last
-                    couple of years, AI stopped being a buzzword for me and became a daily working tool: I prompt,
-                    iterate,
-                    and build with it the way other people reach for a text editor.</p>
-                  <p>I spend my free time experimenting with <strong>AI-assisted development</strong> — turning ideas
-                    into
-                    working projects and exploring <strong>prompt engineering</strong>. Professionally, I bring the same
-                    mindset into enterprise software engineering, building and validating systems at scale.</p>
+            <!-- SKILLS & INTERACTIVE WORKSTATION (Merged editorial What I work with + Coding Avatar) -->
+            <section id="skills" class="wrap" aria-label="What I work with and developer workstation">
+              <div class="skills-workstation-grid reveal">
+                <!-- Left Column: What I work with (Featured AI Callout + 01-04 Numbered Stack Rows) -->
+                <div class="skills-work-col">
+                  <div class="section-head skills-work-head">
+                    <h2>What I work <span class="accent">with</span></h2>
+                    <p>AI-first tooling, backed by solid engineering fundamentals.</p>
+                  </div>
+
+                  <div class="ai-callout" id="aiTile">
+                    <div class="ai-callout-kicker">
+                      <svg class="ai-kicker-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path d="M8 1l1.55 4.45L14 7l-4.45 1.55L8 13l-1.55-4.45L2 7l4.45-1.55L8 1z" />
+                      </svg>
+                      <span>AI &amp; PROMPT ENGINEERING</span>
+                    </div>
+                    <p class="ai-callout-copy">
+                      Powering my own vibe-coded projects end to end, and saving hours in daily office work &mdash; writing
+                      scripts faster, building custom extensions &amp; apps, and automating routine tasks with AI.
+                    </p>
+                    <div class="ai-tools-inline">
+                      <span class="ai-tool-item">
+                        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="2.5" y="5" width="13" height="8" rx="3.2" />
+                          <circle cx="6.5" cy="9" r="1.15" fill="currentColor" stroke="none" />
+                          <circle cx="11.5" cy="9" r="1.15" fill="currentColor" stroke="none" />
+                          <path d="M6.5 5V3.5M11.5 5V3.5" />
+                        </svg>
+                        <span>GitHub Copilot</span>
+                      </span>
+                      <span class="ai-tool-dot" aria-hidden="true">&middot;</span>
+                      <span class="ai-tool-item">
+                        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <circle cx="9" cy="9" r="6.2" />
+                          <path d="M9 2.8v4.2M14.4 5.9l-3.6 2.1M14.4 12.1l-3.6-2.1M9 15.2V11M3.6 12.1l3.6-2.1M3.6 5.9l3.6 2.1" />
+                        </svg>
+                        <span>ChatGPT</span>
+                      </span>
+                      <span class="ai-tool-dot" aria-hidden="true">&middot;</span>
+                      <span class="ai-tool-item">
+                        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                          <path d="M9 2.4v13.2M2.4 9h13.2M4.3 4.3l9.4 9.4M13.7 4.3l-9.4 9.4" />
+                        </svg>
+                        <span>Claude</span>
+                      </span>
+                      <span class="ai-tool-dot" aria-hidden="true">&middot;</span>
+                      <span class="ai-tool-item">
+                        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="2.5" y="3.5" width="13" height="11" rx="2.2" />
+                          <path d="M5.5 7.2L8 9.2l-2.5 2M9.5 11.2h3" />
+                        </svg>
+                        <span>Prompt Engineering</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="skills-ledger">
+                    <div class="skills-ledger-row">
+                      <div class="skills-row-label">
+                        <span class="skills-row-idx">01</span>
+                        <span class="skills-row-cat">AUTOMATION &amp; FRAMEWORKS</span>
+                      </div>
+                      <div class="skills-row-items">
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 7.5h6.5v3a3.25 3.25 0 0 1-6.5 0v-3z" />
+                            <path d="M10.5 8.2h1.3a1.4 1.4 0 0 1 0 2.8h-1.3M6 3.5c0 .9-.7 1.3-.7 2.1M8.2 3.2c0 .9-.7 1.4-.7 2.2M3 14h8.5" />
+                          </svg>
+                          <span>Java</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
+                            <path d="M5.5 8.2l1.8 1.8 3.4-3.8" />
+                          </svg>
+                          <span>Selenium</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2.5 4.2c2-.8 3.8-.4 5 .4v5.2c-1.2 1.2-3.4 1.5-5 .2V4.2z" />
+                            <path d="M13.5 5.2c-2-.8-3.8-.4-5 .4v5.2c1.2 1.2 3.4 1.5 5 .2V5.2z" />
+                          </svg>
+                          <span>Playwright</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5.5 2.5h5M6.8 2.5v3.2L3.8 12a1.2 1.2 0 0 0 1.1 1.7h6.2a1.2 1.2 0 0 0 1.1-1.7L9.2 5.7V2.5" />
+                          </svg>
+                          <span>TestNG</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="skills-ledger-row">
+                      <div class="skills-row-label">
+                        <span class="skills-row-idx">02</span>
+                        <span class="skills-row-cat">QA &amp; PM TOOLS</span>
+                      </div>
+                      <div class="skills-row-items">
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 10.5a5 5 0 1 1 8.8 3.2" />
+                            <path d="M8 8l2.5-2.5M4.5 13h7" />
+                          </svg>
+                          <span>Agile Accelerator</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="8" cy="8" r="5.5" />
+                            <path d="M5.5 8.2l1.8 1.8 3.2-3.5" />
+                          </svg>
+                          <span>HP ALM</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M13 3L3.5 7.5l3.8 1.4L8.7 12.7 13 3z" />
+                            <path d="M7.3 8.9L13 3" />
+                          </svg>
+                          <span>Postman</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="skills-ledger-row">
+                      <div class="skills-row-label">
+                        <span class="skills-row-idx">03</span>
+                        <span class="skills-row-cat">PLATFORMS</span>
+                      </div>
+                      <div class="skills-row-items">
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 2.2L13.2 5.2v5.6L8 13.8l-5.2-3V5.2L8 2.2z" />
+                            <path d="M8 2.2v11.6M2.8 5.2L8 8.2l5.2-3" />
+                          </svg>
+                          <span>Facets</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4.5 11.8h7.2a2.3 2.3 0 0 0 .3-4.6 3.1 3.1 0 0 0-5.9-.9A2.6 2.6 0 0 0 4.5 11.8z" />
+                          </svg>
+                          <span>Salesforce</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="skills-ledger-row">
+                      <div class="skills-row-label">
+                        <span class="skills-row-idx">04</span>
+                        <span class="skills-row-cat">DOMAIN &amp; DATABASE</span>
+                      </div>
+                      <div class="skills-row-items">
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 13.3s-5-3.2-5-6.6a2.8 2.8 0 0 1 5-1.7 2.8 2.8 0 0 1 5 1.7c0 3.4-5 6.6-5 6.6z" />
+                          </svg>
+                          <span>Healthcare</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 2.5h5.5L12.5 5.5v8H4z" />
+                            <path d="M6 8h4M6 10.5h3" />
+                          </svg>
+                          <span>Claims</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2.5" y="4" width="11" height="8" rx="1.5" />
+                            <path d="M5 7h2.5M9.5 7H11M5 9.5h6" />
+                          </svg>
+                          <span>EDI</span>
+                        </span>
+                        <span class="skill-token">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <ellipse cx="8" cy="4.2" rx="4.5" ry="1.8" />
+                            <path d="M3.5 4.2v7.6c0 1 2 1.8 4.5 1.8s4.5-.8 4.5-1.8V4.2" />
+                            <path d="M3.5 8c0 1 2 1.8 4.5 1.8s4.5-.8 4.5-1.8" />
+                          </svg>
+                          <span>SQL</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="illustration-tile" id="illusTile" role="button" tabindex="0"
-                  aria-label="Interactive developer workstation — move your cursor around, or click to interact">
+
+                <!-- Right Column: Interactive Developer Workstation (Aligned seamlessly with What I work with) -->
+                <div class="skills-avatar-col">
+                  <div class="illustration-tile" id="illusTile" role="button" tabindex="0"
+                    aria-label="Interactive developer workstation — move your cursor around, or click to interact">
 
                   <!-- Left-side Ambient Infinite Scrolling Code Stream -->
                   <div class="code-stream-backdrop left-stream" aria-hidden="true">
@@ -1124,45 +1294,7 @@
 
                   <p class="illus-caption mono" id="illusCaption">// status: <span id="statusLabel">focus mode —
                       coding...</span></p>
-                </div>
-              </div>
-            </section>
-
-            <!-- SKILLS — mosaic -->
-            <section id="skills" class="wrap">
-              <div class="section-head reveal">
-                <h2>What I work with</h2>
-                <p>AI-first tooling, backed by solid engineering fundamentals.</p>
-              </div>
-              <div class="mosaic reveal">
-                <div class="skill-group big" id="aiTile">
-                  <h3>AI &amp; Prompt Engineering</h3>
-                  <div class="blur-lines">
-                    <p class="blur-line">Saves me real time on office work — I lean on it daily.</p>
-                    <p class="blur-line">Powers my own side projects, end to end.</p>
-                    <p class="blur-line">Always exploring the next tool worth learning.</p>
                   </div>
-                  <div class="chip-row"><span class="chip">GitHub Copilot</span><span class="chip">ChatGPT</span><span
-                      class="chip">Claude</span><span class="chip">Prompt Engineering</span></div>
-                </div>
-                <div class="skill-group">
-                  <h3>Automation &amp; Frameworks</h3>
-                  <div class="chip-row"><span class="chip">Selenium</span><span class="chip">Playwright</span><span
-                      class="chip">TestNG</span><span class="chip">JUnit</span></div>
-                </div>
-                <div class="skill-group">
-                  <h3>QA &amp; PM Tools</h3>
-                  <div class="chip-row"><span class="chip">Agile Accelerator</span><span class="chip">HP ALM</span><span
-                      class="chip">Postman</span></div>
-                </div>
-                <div class="skill-group">
-                  <h3>Platforms</h3>
-                  <div class="chip-row"><span class="chip">Facets</span><span class="chip">Salesforce</span></div>
-                </div>
-                <div class="skill-group">
-                  <h3>Domain &amp; Database</h3>
-                  <div class="chip-row"><span class="chip">Healthcare</span><span class="chip">Claims</span><span
-                      class="chip">EDI</span><span class="chip">SQL</span></div>
                 </div>
               </div>
             </section>
@@ -1255,7 +1387,7 @@
               <div class="timeline reveal">
                 <div class="entry">
                   <div class="entry-meta"><span class="tag">current</span><span>Jun 2024 — Present</span></div>
-                  <h3>Program Analyst — Automation Test Engineer</h3>
+                  <h3>Associate — Automation Test Engineer</h3>
                   <div class="org">Cognizant Technology Solutions · Kolkata · Healthcare Domain</div>
                   <ul>
                     <li>Build and maintain automated test suites with Java-Selenium and Playwright, improving regression

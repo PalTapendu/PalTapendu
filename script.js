@@ -780,7 +780,7 @@ if (hasFinePointer && !prefersReduced) {
 /* ============================================================
    10. Scrollspy nav
    ============================================================ */
-const sections = ['about', 'skills', 'projects', 'experience', 'contact'].map(id => document.getElementById(id));
+const sections = ['current-role', 'skills', 'projects', 'experience', 'contact'].map(id => document.getElementById(id));
 const navA = document.querySelectorAll('.navlinks a');
 const spy = new IntersectionObserver(entries => {
   entries.forEach(entry => {
@@ -1629,12 +1629,12 @@ function startNotifyFlow() {
   // Never caches — if Tapendu updates his portfolio, the AI reflects it automatically.
   function gatherPageContext() {
     const sectionMap = [
-      { id: 'about',      label: 'About' },
-      { id: 'skills',     label: 'Skills' },
-      { id: 'projects',   label: 'Projects' },
-      { id: 'experience', label: 'Experience' },
-      { id: 'education',  label: 'Education' },
-      { id: 'contact',    label: 'Contact' },
+      { id: 'current-role', label: 'Current Role & About' },
+      { id: 'skills',       label: 'Skills' },
+      { id: 'projects',     label: 'Projects' },
+      { id: 'experience',   label: 'Experience' },
+      { id: 'education',    label: 'Education' },
+      { id: 'contact',      label: 'Contact' },
     ];
 
     return sectionMap
