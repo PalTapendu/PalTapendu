@@ -8,11 +8,24 @@ const loaderFill = document.getElementById('loaderFill');
 const heroPortraitImg = document.querySelector('.hero-portrait-img');
 
 let torchSweepCancelled = false;
+let belowFoldUnlocked = false;
+const onBelowFoldReady = [];
+
+function unlockBelowFold() {
+  if (belowFoldUnlocked) return;
+  belowFoldUnlocked = true;
+  document.body.classList.add('hero-complete');
+  while (onBelowFoldReady.length) {
+    const fn = onBelowFoldReady.shift();
+    try { fn(); } catch {}
+  }
+}
 
 function triggerHeroChoreography() {
   document.body.classList.add('hero-ready');
   if (prefersReduced) {
     document.body.classList.add('hero-phase-1', 'hero-phase-2');
+    unlockBelowFold();
     return;
   }
   setTimeout(() => {
@@ -42,8 +55,17 @@ function triggerHeroChoreography() {
     setTimeout(() => {
       if (typeof window.__runAgentEntrance === 'function') window.__runAgentEntrance();
     }, 1020);
+    // Reveal below-hero sections progressively only after Hero choreography completes (~1320ms into phase 2)
+    setTimeout(unlockBelowFold, 1320);
   }, 1060);
 }
+
+// Allow instant graceful unlock if user intentionally scrolls well past Hero before intro finishes
+window.addEventListener('scroll', () => {
+  if (!belowFoldUnlocked && window.scrollY > 120 && document.body.classList.contains('hero-ready')) {
+    unlockBelowFold();
+  }
+}, { passive: true });
 
 if (prefersReduced) {
   if (loaderFill) loaderFill.style.width = '100%';
@@ -419,35 +441,39 @@ function updateLiveCognizantTenure() {
 updateLiveCognizantTenure();
 setInterval(updateLiveCognizantTenure, 1000);
 
-// Stat Number Counting Animations
-document.querySelectorAll('[data-count], [data-count-float]').forEach(el => {
-  const isFloat = el.hasAttribute('data-count-float');
-  const target = isFloat
-    ? parseFloat(el.getAttribute('data-count-float'))
-    : parseInt(el.getAttribute('data-count'), 10);
+// Stat Number Counting Animations (gated until Hero choreography finishes)
+const startStatCounters = () => {
+  document.querySelectorAll('[data-count], [data-count-float]').forEach(el => {
+    const isFloat = el.hasAttribute('data-count-float');
+    const target = isFloat
+      ? parseFloat(el.getAttribute('data-count-float'))
+      : parseInt(el.getAttribute('data-count'), 10);
 
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        let start = null;
-        const duration = 1200;
-        function step(ts) {
-          if (!start) start = ts;
-          const p = Math.min((ts - start) / duration, 1);
-          const easeOut = 1 - Math.pow(1 - p, 3); // Cubic ease out
-          const current = easeOut * target;
-          el.textContent = isFloat ? current.toFixed(1) : Math.floor(current);
-          if (p < 1) requestAnimationFrame(step);
-          else el.textContent = isFloat ? target.toFixed(1) : target;
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          let start = null;
+          const duration = 1200;
+          function step(ts) {
+            if (!start) start = ts;
+            const p = Math.min((ts - start) / duration, 1);
+            const easeOut = 1 - Math.pow(1 - p, 3); // Cubic ease out
+            const current = easeOut * target;
+            el.textContent = isFloat ? current.toFixed(1) : Math.floor(current);
+            if (p < 1) requestAnimationFrame(step);
+            else el.textContent = isFloat ? target.toFixed(1) : target;
+          }
+          requestAnimationFrame(step);
+        } else {
+          el.textContent = isFloat ? '0.0' : '0';
         }
-        requestAnimationFrame(step);
-      } else {
-        el.textContent = isFloat ? '0.0' : '0';
-      }
-    });
-  }, { threshold: 0.35 });
-  io.observe(el);
-});
+      });
+    }, { threshold: 0.35 });
+    io.observe(el);
+  });
+};
+if (belowFoldUnlocked) startStatCounters();
+else onBelowFoldReady.push(startStatCounters);
 
 // Interactive Flip Card Mobile / Keyboard Toggles
 const statFlippers = document.querySelectorAll('.stat-flipper');
@@ -506,7 +532,11 @@ const revealIO = new IntersectionObserver(entries => {
     }
   });
 }, { threshold: 0.15 });
-document.querySelectorAll('.reveal').forEach(el => revealIO.observe(el));
+const startRevealObserver = () => {
+  document.querySelectorAll('.reveal').forEach(el => revealIO.observe(el));
+};
+if (belowFoldUnlocked) startRevealObserver();
+else onBelowFoldReady.push(startRevealObserver);
 
 /* ============================================================
    8. 60fps Spring 3D Tilt & Specular Border Tracking on Cards
@@ -514,7 +544,7 @@ document.querySelectorAll('.reveal').forEach(el => revealIO.observe(el));
 const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 if (hasFinePointer && !prefersReduced) {
-  document.querySelectorAll('.glow-card, .entry').forEach(card => {
+  document.querySelectorAll('.glow-card').forEach(card => {
     let targetRX = 0, targetRY = 0, targetLift = 0, targetScale = 1;
     let curRX = 0, curRY = 0, curLift = 0, curScale = 1;
     let rafId = null;
@@ -2670,4 +2700,703 @@ if (currentYearEl) {
 
   lastTs = performance.now();
   rafId = requestAnimationFrame(stepOrbit);
+})();
+
+/* ============================================================
+   10. Interactive Hanging Cognizant ID Card Physics (Option 1)
+       3-Body Articulated Chain:
+       1) Polar Lanyard Strap (Tension-Straight / Slack-Bow)
+       2) Metal Crimp + D-Ring + Swivel Lobster Clasp (claspAngle)
+       3) Pivoting Slotted ID Card Hung on Hook Wire (cardWorldAngle,
+          relative slot hinge, lateral slot slide & 3D swivel/pitch)
+   ============================================================ */
+(function initHangingLanyard() {
+  const stage = document.getElementById('workingIdStage');
+  const canvas = document.getElementById('lanyardCanvas');
+  const strapImg = document.getElementById('lanyardStrapTex');
+  const rig = document.getElementById('cognizantIdRig');
+  const cardPivot = document.getElementById('lanyardCardPivot');
+  const card3d = document.getElementById('cognizantCard3d');
+  const glare = document.getElementById('cognizantCardGlare');
+  if (!stage || !canvas || !rig || !cardPivot || !card3d) return;
+
+  const ctx2d = canvas.getContext('2d');
+  const NUM_NODES = 6;
+  const nodes = Array.from({ length: NUM_NODES }, () => ({ x: 0, y: 0, ox: 0, oy: 0 }));
+
+  let stageW = 260;
+  let stageH = 410;
+  let padX = 48;
+  let padY = 0;
+  let cardW = 134;
+  let restLen = 92;
+  let spreadHalf = 23;
+  let strapWidth = 23;
+  let anchorX = 130;
+
+  let claspAngle = 0;      // Hardware Z angle aligned with strap/pendulum (rad)
+  let claspOmega = 0;
+  let cardWorldAngle = 0;  // Independent ID card Z angle hinging inside metal hook (rad)
+  let cardWorldOmega = 0;
+  let slotSlidePx = 0;     // Subtle lateral slide of card slot along metal hook wire (px)
+  let velSlidePx = 0;
+  let rotX = 0;            // 3D forward/back pitch around hook wire (deg)
+  let velRotX = 0;
+  let rotY = 0;            // 3D swivel/twist around clasp swivel rivet (deg)
+  let velRotY = 0;
+  let prevCrimpVx = 0;
+
+  let isDragging = false;
+  let activePointerId = null;
+  let grabOffsetX = 0;
+  let grabOffsetY = 0;
+  let grabLocalNormX = 0;
+  let grabLocalNormY = 0;
+  let dragTargetX = 0;
+  let dragTargetY = 92;
+  let pointerSampleX = 0;
+  let pointerSampleY = 0;
+  let lastPtrMoveTs = 0;
+  let dragVelX = 0;
+  let dragVelY = 0;
+  let hoverNormX = 0;
+  let hoverNormY = 0;
+  let isHovering = false;
+
+  let stageInView = false;
+  let scrollImpulseDone = false;
+  let lastScrollY = window.scrollY;
+  let settleFrames = 0;
+  let rafId = null;
+  let lastTs = performance.now();
+  let texReady = Boolean(strapImg && strapImg.complete && strapImg.naturalWidth > 0);
+
+  if (strapImg && !texReady) {
+    strapImg.addEventListener('load', () => {
+      texReady = true;
+      renderFrame();
+    }, { once: true });
+  }
+
+  function measureMetrics(resetPositions = false) {
+    const sr = stage.getBoundingClientRect();
+    const cr = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const prevAnchorX = anchorX;
+    stageW = Math.max(180, sr.width || stage.offsetWidth || 260);
+    stageH = Math.max(300, sr.height || stage.offsetHeight || 410);
+    padX = Math.max(0, sr.left - cr.left);
+    padY = Math.max(0, sr.top - cr.top);
+    cardW = rig.offsetWidth || (window.innerWidth <= 820 ? 114 : 134);
+    restLen = Math.round(cardW * 0.685);
+    spreadHalf = Math.round(cardW * 0.178);
+    strapWidth = Math.max(15, Math.round(cardW * 0.172));
+    anchorX = stageW * 0.5;
+
+    const cw = Math.max(240, Math.round(cr.width || stageW + 96));
+    const ch = Math.max(340, Math.round(cr.height || stageH + 40));
+    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+    }
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (resetPositions) {
+      const seg = restLen / (NUM_NODES - 1);
+      for (let i = 0; i < NUM_NODES; i++) {
+        nodes[i].x = anchorX;
+        nodes[i].ox = anchorX;
+        nodes[i].y = i * seg;
+        nodes[i].oy = i * seg;
+      }
+    } else if (Math.abs(anchorX - prevAnchorX) > 0.5) {
+      const shift = anchorX - prevAnchorX;
+      for (let i = 0; i < NUM_NODES; i++) {
+        nodes[i].x += shift;
+        nodes[i].ox += shift;
+      }
+      nodes[0].x = anchorX;
+      nodes[0].ox = anchorX;
+      nodes[0].y = 0;
+      nodes[0].oy = 0;
+    }
+  }
+
+  function applyEntranceImpulse() {
+    if (scrollImpulseDone || prefersReduced) return;
+    scrollImpulseDone = true;
+    // Gentle double-pendulum entrance settle (~3 deg strap, ~5.5 deg card hinge at metal hook -> rests upright)
+    const dxStart = Math.min(9, cardW * 0.068);
+    for (let i = 1; i < NUM_NODES; i++) {
+      const t = i / (NUM_NODES - 1);
+      nodes[i].x = anchorX + dxStart * t;
+      nodes[i].y = Math.sqrt(Math.max(400, restLen * restLen - dxStart * dxStart)) * t;
+      nodes[i].ox = nodes[i].x + 0.35 * t;
+      nodes[i].oy = nodes[i].y;
+    }
+    claspAngle = -0.045;
+    claspOmega = 0.22;
+    cardWorldAngle = -0.085;
+    cardWorldOmega = 0.42;
+    rotY = 3.5;
+    velRotY = -16;
+    rotX = 1.8;
+    velRotX = -7;
+    settleFrames = 0;
+    ensureLoop();
+  }
+
+  function tryScrollEntrance() {
+    if (scrollImpulseDone || prefersReduced || !stageInView) return;
+    if (document.body.classList.contains('hero-complete')) {
+      applyEntranceImpulse();
+    } else if (typeof onBelowFoldReady !== 'undefined' && Array.isArray(onBelowFoldReady)) {
+      if (!onBelowFoldReady.includes(tryScrollEntrance)) onBelowFoldReady.push(tryScrollEntrance);
+    }
+  }
+
+  function drawCurvedStrapLeg(p0x, p0y, c1x, c1y, c2x, c2y, p1x, p1y, w, shadeAlpha, isStraight) {
+    const steps = isStraight ? 14 : 22;
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      const x = isStraight
+        ? p0x + (p1x - p0x) * t
+        : mt * mt * mt * p0x + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * p1x;
+      const y = isStraight
+        ? p0y + (p1y - p0y) * t
+        : mt * mt * mt * p0y + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * p1y;
+      pts.push({ x, y });
+    }
+
+    const totalLen = pts.reduce((acc, p, idx) => {
+      if (idx === 0) return 0;
+      return acc + Math.hypot(p.x - pts[idx - 1].x, p.y - pts[idx - 1].y);
+    }, 0);
+
+    const imgW = texReady ? strapImg.naturalWidth : 66;
+    const imgH = texReady ? strapImg.naturalHeight : 260;
+
+    for (let i = 0; i < steps; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const segDx = b.x - a.x;
+      const segDy = b.y - a.y;
+      const segLen = Math.hypot(segDx, segDy);
+      if (segLen < 0.05) continue;
+      const ang = Math.atan2(segDy, segDx) - Math.PI / 2;
+
+      ctx2d.save();
+      ctx2d.translate(padX + (a.x + b.x) * 0.5, padY + (a.y + b.y) * 0.5);
+      ctx2d.rotate(ang);
+
+      const t0 = i / steps;
+      const t1 = (i + 1) / steps;
+      const stretchScale = Math.min(1, 145 / Math.max(80, totalLen));
+      const vEnd = imgH;
+      const vStart = Math.max(0, imgH * (1 - Math.min(1, (totalLen / 115) * 0.85 + 0.15)));
+      const sy = vStart + t0 * (vEnd - vStart) * (0.94 + 0.06 * stretchScale);
+      const syNext = vStart + t1 * (vEnd - vStart) * (0.94 + 0.06 * stretchScale);
+      const sh = Math.max(1, syNext - sy);
+      const drawH = segLen + 1.25;
+
+      if (texReady) {
+        ctx2d.drawImage(strapImg, 0, Math.min(imgH - 1.5, sy), imgW, sh, -w * 0.5, -drawH * 0.5, w, drawH);
+      } else {
+        ctx2d.fillStyle = '#182150';
+        ctx2d.fillRect(-w * 0.5, -drawH * 0.5, w, drawH);
+      }
+
+      if (shadeAlpha > 0) {
+        ctx2d.fillStyle = `rgba(6, 9, 18, ${shadeAlpha})`;
+        ctx2d.fillRect(-w * 0.5, -drawH * 0.5, w, drawH);
+      }
+      ctx2d.restore();
+    }
+  }
+
+  function renderFrame() {
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+    // Clip cleanly below ceiling rule so tilted strap corners never peek above y=0 anchor
+    ctx2d.save();
+    ctx2d.beginPath();
+    ctx2d.rect(0, padY + 1, canvas.width, canvas.height);
+    ctx2d.clip();
+
+    const crimp = nodes[NUM_NODES - 1];
+    const dxRig = crimp.x - anchorX;
+    const dyRig = crimp.y;
+
+    // Joint A: Metal crimp + D-ring + lobster clasp align with strap tension vector
+    const claspDeg = (claspAngle * 180) / Math.PI;
+    rig.style.transform = `translate3d(calc(-50% + ${dxRig.toFixed(2)}px), ${dyRig.toFixed(2)}px, 0) rotateZ(${claspDeg.toFixed(2)}deg)`;
+
+    // Joint B: Rigid ID Card pivots independently around metal hook inside card slot + subtle 3D depth
+    const relRad = Math.max(-0.22, Math.min(0.22, cardWorldAngle - claspAngle));
+    const relDeg = (relRad * 180) / Math.PI;
+    cardPivot.style.transform = `translate3d(${slotSlidePx.toFixed(2)}px, 0, 0) rotateZ(${relDeg.toFixed(2)}deg) perspective(880px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+
+    // Unified dynamic drop-shadow responding to overhead light & combined tilt
+    const totalAngleDeg = claspDeg + relDeg;
+    const shadowX = (-rotY * 0.4 - totalAngleDeg * 0.3).toFixed(1);
+    const shadowY = (24 + (isDragging ? 3 : 0)).toFixed(1);
+    const shadowBlur = (32 + (isDragging ? 4 : 0)).toFixed(1);
+    rig.style.filter = `drop-shadow(${shadowX}px ${shadowY}px ${shadowBlur}px rgba(0, 0, 0, 0.78)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5))`;
+
+    if (glare) {
+      const gx = Math.max(18, Math.min(82, 50 + rotY * 1.15 - totalAngleDeg * 0.45));
+      const gy = Math.max(6, Math.min(58, 16 - rotX * 1.35));
+      const tiltMag = Math.min(1, (Math.abs(rotX) + Math.abs(rotY) + Math.abs(totalAngleDeg) * 0.25) / 22);
+      glare.style.setProperty('--glare-x', `${gx.toFixed(1)}%`);
+      glare.style.setProperty('--glare-y', `${gy.toFixed(1)}%`);
+      glare.style.opacity = (0.22 + tiltMag * (isDragging ? 0.42 : 0.26)).toFixed(2);
+    }
+
+    // 2. Tuck both V-strap legs smoothly into the top center of the silver crimp
+    const sinA = Math.sin(-claspAngle);
+    const cosA = Math.cos(claspAngle);
+    const joinOffsetIntoCrimp = 7;
+    const crimpCenterX = crimp.x + sinA * joinOffsetIntoCrimp;
+    const crimpCenterY = crimp.y + cosA * joinOffsetIntoCrimp;
+
+    const tanX = cosA;
+    const tanY = -sinA;
+    const crimpSpread = Math.max(3, cardW * 0.032);
+    const leftJoinX = crimpCenterX - tanX * crimpSpread;
+    const leftJoinY = crimpCenterY - tanY * crimpSpread;
+    const rightJoinX = crimpCenterX + tanX * crimpSpread;
+    const rightJoinY = crimpCenterY + tanY * crimpSpread;
+
+    const dist = Math.hypot(crimp.x - anchorX, crimp.y);
+    const slack = Math.max(0, restLen - 2 - dist);
+    const isTaut = slack < 1.5;
+
+    // Strap curves ONLY when physically slack (pushed upward toward ceiling); pulls dead straight under tension
+    const bowFactor = Math.min(1, slack / Math.max(18, restLen * 0.45));
+    const bowOutX = bowFactor * 26;
+    const bowDropY = bowFactor * 20;
+
+    const L0x = anchorX - spreadHalf;
+    const R0x = anchorX + spreadHalf;
+
+    // Left strap passes physically behind right strap
+    drawCurvedStrapLeg(
+      L0x, 0,
+      L0x + (leftJoinX - L0x) * 0.34 - bowOutX, (leftJoinY) * 0.34 + bowDropY,
+      L0x + (leftJoinX - L0x) * 0.68 - bowOutX * 0.65, (leftJoinY) * 0.72 + bowDropY * 0.8,
+      leftJoinX, leftJoinY,
+      strapWidth,
+      0.28,
+      isTaut
+    );
+
+    // Right strap crosses cleanly over front into crimp
+    drawCurvedStrapLeg(
+      R0x, 0,
+      R0x + (rightJoinX - R0x) * 0.34 + bowOutX * 0.85, (rightJoinY) * 0.34 + bowDropY,
+      R0x + (rightJoinX - R0x) * 0.68 + bowOutX * 0.55, (rightJoinY) * 0.72 + bowDropY * 0.8,
+      rightJoinX, rightJoinY,
+      strapWidth,
+      0.04,
+      isTaut
+    );
+    ctx2d.restore();
+  }
+
+  function stepPhysics(now) {
+    rafId = null;
+    if (!stageInView || document.hidden || prefersReduced) {
+      renderFrame();
+      return;
+    }
+
+    const dt = Math.min(0.032, Math.max(0.004, (now - lastTs) / 1000));
+    lastTs = now;
+    const segRest = restLen / (NUM_NODES - 1);
+    const subRatio = dt / (1 / 60);
+
+    // Verlet integration with realistic air damping (zero artificial permanent wind -> rests dead still!)
+    const damping = isDragging ? 0.86 : 0.942;
+    for (let i = 1; i < NUM_NODES; i++) {
+      const n = nodes[i];
+      const vx = (n.x - n.ox) * damping;
+      const vy = (n.y - n.oy) * damping;
+      n.ox = n.x;
+      n.oy = n.y;
+      n.x += vx;
+      n.y += vy + 1850 * dt * dt;
+    }
+
+    const crimp = nodes[NUM_NODES - 1];
+    if (isDragging) {
+      // Polar arc + firm radial elastic stretch (swinging sideways follows circular arc rather than fake rubber stretch!)
+      const rawDx = dragTargetX - anchorX;
+      const rawDy = dragTargetY;
+      const rawR = Math.hypot(rawDx, Math.max(12, rawDy));
+      const maxSwingRad = 0.72; // ~41 deg natural max swing
+      const rawTheta = Math.atan2(rawDx, Math.max(18, rawDy));
+      const clampedTheta = Math.max(-maxSwingRad, Math.min(maxSwingRad, rawTheta));
+
+      // Gentle magnetic hover feel when barely moving, firm progressive radial elasticity when pulled down
+      const maxStretch = 28;
+      const clampedR = rawR <= restLen
+        ? Math.max(24, rawR)
+        : restLen + maxStretch * (1 - Math.exp(-(rawR - restLen) / 48));
+
+      const destX = anchorX + Math.sin(clampedTheta) * clampedR;
+      const destY = Math.cos(clampedTheta) * clampedR;
+
+      const prevCx = crimp.x;
+      const prevCy = crimp.y;
+      crimp.x += (destX - crimp.x) * Math.min(1, 0.52 * subRatio);
+      crimp.y += (destY - crimp.y) * Math.min(1, 0.52 * subRatio);
+      dragVelX = (crimp.x - prevCx) / dt;
+      dragVelY = (crimp.y - prevCy) / dt;
+      crimp.ox = crimp.x - dragVelX * dt * 0.75;
+      crimp.oy = crimp.y - dragVelY * dt * 0.75;
+
+      const dist = Math.hypot(crimp.x - anchorX, crimp.y);
+      const isSlack = dist < restLen - 2;
+      for (let iter = 0; iter < 10; iter++) {
+        nodes[0].x = anchorX;
+        nodes[0].y = 0;
+        for (let i = 0; i < NUM_NODES - 1; i++) {
+          const a = nodes[i];
+          const b = nodes[i + 1];
+          const ddx = b.x - a.x;
+          const ddy = b.y - a.y;
+          const d = Math.hypot(ddx, ddy) || 0.0001;
+          const targetSeg = isSlack ? segRest : Math.max(segRest, dist / (NUM_NODES - 1));
+          const diff = (d - targetSeg) / d;
+          if (i === 0) {
+            b.x -= ddx * diff;
+            b.y -= ddy * diff;
+          } else if (i + 1 === NUM_NODES - 1) {
+            a.x += ddx * diff;
+            a.y += ddy * diff;
+          } else {
+            a.x += ddx * diff * 0.5;
+            a.y += ddy * diff * 0.5;
+            b.x -= ddx * diff * 0.5;
+            b.y -= ddy * diff * 0.5;
+          }
+        }
+      }
+    } else {
+      // Subtle hover nudge if cursor rests/moves over the badge; otherwise returns cleanly to rest
+      if (isHovering) {
+        crimp.x += (hoverNormX * 4.5 - (crimp.x - anchorX)) * 0.06 * subRatio;
+      }
+
+      const dxA = crimp.x - anchorX;
+      const dyA = crimp.y;
+      const distA = Math.hypot(dxA, dyA) || 0.001;
+      if (distA > restLen) {
+        const stretch = distA - restLen;
+        const pull = stretch * 260 * dt * dt;
+        crimp.x -= (dxA / distA) * pull;
+        crimp.y -= (dyA / distA) * pull;
+      }
+
+      for (let iter = 0; iter < 10; iter++) {
+        nodes[0].x = anchorX;
+        nodes[0].y = 0;
+        for (let i = 0; i < NUM_NODES - 1; i++) {
+          const a = nodes[i];
+          const b = nodes[i + 1];
+          const ddx = b.x - a.x;
+          const ddy = b.y - a.y;
+          const d = Math.hypot(ddx, ddy) || 0.0001;
+          const diff = (d - segRest) / d;
+          const stiff = distA > restLen ? 0.72 : 0.96;
+          if (i === 0) {
+            b.x -= ddx * diff * stiff;
+            b.y -= ddy * diff * stiff;
+          } else {
+            a.x += ddx * diff * 0.5 * stiff;
+            a.y += ddy * diff * 0.5 * stiff;
+            b.x -= ddx * diff * 0.5 * stiff;
+            b.y -= ddy * diff * 0.5 * stiff;
+          }
+        }
+      }
+    }
+
+    // 2. Hardware Clasp Angle (Joint A): aligns cleanly with taut lanyard line
+    const tautDx = crimp.x - anchorX;
+    const tautDy = Math.max(16, crimp.y);
+    const tautAngle = Math.atan2(-tautDx, tautDy);
+    const crimpVx = (crimp.x - crimp.ox) / dt;
+    const crimpVy = (crimp.y - crimp.oy) / dt;
+    const hookAccelX = Math.max(-3200, Math.min(3200, (crimpVx - prevCrimpVx) / dt));
+    prevCrimpVx = crimpVx;
+
+    claspOmega += ((tautAngle - claspAngle) * 190 - claspOmega * 18) * dt;
+    claspAngle += claspOmega * dt;
+
+    // 3. Independent Pivoting Card Physics Inside Metal Hook Slot (Joint B)
+    const gravTorque = (0 - cardWorldAngle) * 34;
+    const slotCoupling = (claspAngle - cardWorldAngle) * 28;
+    const dragTorque = isDragging
+      ? (grabLocalNormX * 0.8 + (dragVelX * 0.0014) * Math.max(0.15, grabLocalNormY)) * 8.5
+      : (isHovering ? -hoverNormX * 2.4 : 0);
+    const inertiaTorque = hookAccelX * 0.00135;
+
+    const cardDamp = isDragging ? 9.5 : 5.4;
+    cardWorldOmega += (gravTorque + slotCoupling + dragTorque + inertiaTorque - cardWorldOmega * cardDamp) * dt;
+    cardWorldAngle += cardWorldOmega * dt;
+
+    const relRaw = cardWorldAngle - claspAngle;
+    if (relRaw > 0.22) {
+      cardWorldAngle = claspAngle + 0.22;
+      if (cardWorldOmega > claspOmega) cardWorldOmega = claspOmega - (cardWorldOmega - claspOmega) * 0.25;
+    } else if (relRaw < -0.22) {
+      cardWorldAngle = claspAngle - 0.22;
+      if (cardWorldOmega < claspOmega) cardWorldOmega = claspOmega - (cardWorldOmega - claspOmega) * 0.25;
+    }
+
+    const targetSlide = Math.max(-2.8, Math.min(2.8,
+      (cardWorldAngle - claspAngle) * -10.5 + (isDragging ? grabLocalNormX * 1.4 : (isHovering ? hoverNormX * 0.9 : 0))
+    ));
+    velSlidePx += ((targetSlide - slotSlidePx) * 140 - velSlidePx * 14) * dt;
+    slotSlidePx += velSlidePx * dt;
+
+    // 4. 3D Hook Pitch (rotateX around slot wire) & Swivel Twist (rotateY at swivel rivet)
+    const stretchPx = Math.max(0, Math.hypot(tautDx, crimp.y) - restLen);
+    const targetRotY = isDragging
+      ? Math.max(-18, Math.min(18, crimpVx * 0.02 + grabLocalNormX * 10 + tautDx * 0.05))
+      : Math.max(-14, Math.min(14, crimpVx * 0.022 + (cardWorldAngle - claspAngle) * 28 + (isHovering ? hoverNormX * 7.5 : 0)));
+    const targetRotX = isDragging
+      ? Math.max(-10, Math.min(14, stretchPx * 0.35 - crimpVy * 0.01))
+      : Math.max(-10, Math.min(10, stretchPx * 0.2 - crimpVy * 0.012 + (isHovering ? -hoverNormY * 6.5 : 0)));
+
+    velRotY += ((targetRotY - rotY) * 120 - velRotY * 13) * dt;
+    rotY += velRotY * dt;
+    velRotX += ((targetRotX - rotX) * 120 - velRotX * 13) * dt;
+    rotX += velRotX * dt;
+
+    renderFrame();
+
+    // Auto-sleep physics loop cleanly once settled to exact calm rest
+    const motionMag =
+      Math.abs(crimp.x - anchorX) + Math.max(0, Math.abs(crimp.y - restLen) - 1.8) +
+      Math.abs(crimpVx) * 0.35 + Math.abs(crimpVy) * 0.35 +
+      Math.abs(claspAngle) * 25 + Math.abs(cardWorldAngle) * 25 +
+      Math.abs(cardWorldOmega) * 20 + Math.abs(slotSlidePx) +
+      Math.abs(rotX) + Math.abs(rotY) + Math.abs(velRotX) + Math.abs(velRotY);
+
+    if (!isDragging && !isHovering && motionMag < 0.9) {
+      settleFrames++;
+      if (settleFrames > 8) {
+        const seg = restLen / (NUM_NODES - 1);
+        for (let i = 0; i < NUM_NODES; i++) {
+          nodes[i].x = anchorX;
+          nodes[i].ox = anchorX;
+          nodes[i].y = i * seg;
+          nodes[i].oy = i * seg;
+        }
+        claspAngle = 0;
+        claspOmega = 0;
+        cardWorldAngle = 0;
+        cardWorldOmega = 0;
+        slotSlidePx = 0;
+        velSlidePx = 0;
+        rotX = 0;
+        velRotX = 0;
+        rotY = 0;
+        velRotY = 0;
+        prevCrimpVx = 0;
+        renderFrame();
+        return;
+      }
+    } else {
+      settleFrames = 0;
+    }
+
+    if (stageInView && !document.hidden && !prefersReduced) {
+      rafId = requestAnimationFrame(stepPhysics);
+    }
+  }
+
+  function ensureLoop() {
+    settleFrames = 0;
+    if (!rafId && stageInView && !document.hidden && !prefersReduced) {
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(stepPhysics);
+    }
+  }
+
+  function getBadgeBounds() {
+    const rr = rig.getBoundingClientRect();
+    const cr = card3d.getBoundingClientRect();
+    const left = Math.min(rr.left, cr.left);
+    const right = Math.max(rr.right, cr.right);
+    const top = Math.min(rr.top, cr.top);
+    const bottom = Math.max(rr.bottom, cr.bottom);
+    return { left, top, right, bottom, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
+  }
+
+  rig.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
+    isDragging = true;
+    activePointerId = e.pointerId;
+    rig.classList.add('is-dragging');
+    try { rig.setPointerCapture(e.pointerId); } catch {}
+
+    const sr = stage.getBoundingClientRect();
+    const bb = getBadgeBounds();
+    const crimp = nodes[NUM_NODES - 1];
+    const ptrStageX = e.clientX - sr.left;
+    const ptrStageY = e.clientY - sr.top;
+
+    grabOffsetX = ptrStageX - crimp.x;
+    grabOffsetY = ptrStageY - crimp.y;
+    grabLocalNormX = Math.max(-1, Math.min(1, ((e.clientX - bb.left) / bb.width - 0.5) * 2));
+    grabLocalNormY = Math.max(0, Math.min(1, (e.clientY - bb.top) / bb.height));
+    dragTargetX = ptrStageX - grabOffsetX;
+    dragTargetY = ptrStageY - grabOffsetY;
+    pointerSampleX = e.clientX;
+    pointerSampleY = e.clientY;
+    lastPtrMoveTs = performance.now();
+    dragVelX = 0;
+    dragVelY = 0;
+    ensureLoop();
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (isDragging && e.pointerId === activePointerId) {
+      const sr = stage.getBoundingClientRect();
+      const now = performance.now();
+      const elapsed = Math.max(8, now - lastPtrMoveTs) / 1000;
+      dragVelX = (e.clientX - pointerSampleX) / elapsed;
+      dragVelY = (e.clientY - pointerSampleY) / elapsed;
+      pointerSampleX = e.clientX;
+      pointerSampleY = e.clientY;
+      lastPtrMoveTs = now;
+      dragTargetX = (e.clientX - sr.left) - grabOffsetX;
+      dragTargetY = (e.clientY - sr.top) - grabOffsetY;
+      return;
+    }
+
+    if (e.pointerType === 'mouse' && stageInView && !prefersReduced) {
+      const bb = getBadgeBounds();
+      const near =
+        e.clientX >= bb.left - 24 && e.clientX <= bb.right + 24 &&
+        e.clientY >= bb.top - 10 && e.clientY <= bb.bottom + 24;
+      const wasHovering = isHovering;
+      isHovering = near;
+      if (near) {
+        hoverNormX = Math.max(-1, Math.min(1, ((e.clientX - bb.left) / bb.width - 0.5) * 2));
+        hoverNormY = Math.max(-1, Math.min(1, ((e.clientY - bb.top) / bb.height - 0.5) * 2));
+        ensureLoop();
+      } else if (wasHovering) {
+        ensureLoop();
+      }
+    }
+  }, { passive: true });
+
+  function endDrag(e) {
+    if (!isDragging || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+    isDragging = false;
+    rig.classList.remove('is-dragging');
+    try { if (activePointerId !== null) rig.releasePointerCapture(activePointerId); } catch {}
+    activePointerId = null;
+
+    // Restraint release velocity transfer for realistic 2-3 damped swings
+    const crimp = nodes[NUM_NODES - 1];
+    const cappedVx = Math.max(-680, Math.min(680, dragVelX));
+    const cappedVy = Math.max(-520, Math.min(520, dragVelY));
+    crimp.ox = crimp.x - cappedVx * (1 / 60) * 0.5;
+    crimp.oy = crimp.y - cappedVy * (1 / 60) * 0.5;
+    velRotY += Math.max(-85, Math.min(85, cappedVx * 0.045));
+    cardWorldOmega += Math.max(-1.8, Math.min(1.8, -cappedVx * 0.0018));
+    grabLocalNormX = 0;
+    grabLocalNormY = 0;
+    ensureLoop();
+  }
+
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  // Subtle inertial nudge during active scroll past the card (decays right back to rest)
+  window.addEventListener('scroll', () => {
+    const curY = window.scrollY;
+    const dy = curY - lastScrollY;
+    lastScrollY = curY;
+    if (!stageInView || isDragging || prefersReduced || !scrollImpulseDone) return;
+    if (Math.abs(dy) > 1.5 && document.body.classList.contains('hero-complete')) {
+      const nudge = Math.max(-1.1, Math.min(1.1, dy * 0.016));
+      const crimp = nodes[NUM_NODES - 1];
+      crimp.ox += nudge * 0.5;
+      cardWorldOmega += nudge * 0.16;
+      velRotX += nudge * 5.2;
+      ensureLoop();
+    }
+  }, { passive: true });
+
+  // Subtle physical impulse on keyboard activation (accessibility)
+  rig.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const crimp = nodes[NUM_NODES - 1];
+      crimp.ox -= 4.5;
+      cardWorldOmega += 1.25;
+      velRotY -= 55;
+      ensureLoop();
+    }
+  });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      const was = stageInView;
+      stageInView = entry.isIntersecting;
+      if (stageInView && !was) {
+        measureMetrics(false);
+        tryScrollEntrance();
+        ensureLoop();
+      }
+    }, { threshold: 0.12 }).observe(stage);
+  } else {
+    stageInView = true;
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && stageInView) ensureLoop();
+  });
+
+  window.addEventListener('resize', () => {
+    measureMetrics(false);
+    renderFrame();
+  }, { passive: true });
+
+  window.__lanyardState = () => {
+    const crimp = nodes[NUM_NODES - 1];
+    const relRad = Math.max(-0.22, Math.min(0.22, cardWorldAngle - claspAngle));
+    return {
+      initialized: true,
+      dragging: isDragging,
+      hovering: isHovering,
+      scrollTriggered: scrollImpulseDone,
+      stageInView,
+      sleeping: !rafId,
+      stretchPx: Number(Math.max(0, Math.hypot(crimp.x - anchorX, crimp.y) - restLen).toFixed(2)),
+      crimpX: Number(crimp.x.toFixed(2)),
+      crimpY: Number(crimp.y.toFixed(2)),
+      anchorX: Number(anchorX.toFixed(2)),
+      restLen,
+      claspAngleDeg: Number(((claspAngle * 180) / Math.PI).toFixed(2)),
+      cardAngleDeg: Number(((cardWorldAngle * 180) / Math.PI).toFixed(2)),
+      hingeRelDeg: Number(((relRad * 180) / Math.PI).toFixed(2)),
+      slotSlidePx: Number(slotSlidePx.toFixed(2)),
+      pitchDeg: Number(rotX.toFixed(2)),
+      yawDeg: Number(rotY.toFixed(2)),
+      texReady
+    };
+  };
+
+  measureMetrics(true);
+  renderFrame();
 })();

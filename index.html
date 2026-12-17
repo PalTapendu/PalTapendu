@@ -263,7 +263,6 @@
           <div class="studio-wall" data-depth="0.22">
             <div class="wall-grid"></div>
             <div class="wall-glow-left"></div>
-            <div class="wall-backdrop-halo"></div>
             <div class="wall-vignette"></div>
           </div>
 
@@ -284,6 +283,9 @@
 
         <!-- Scaled 1360x765 Proportional Stage -->
         <div class="hero-stage">
+          <!-- Studio Portrait Backdrop Glow: stays hidden until portrait enters, then follows portrait identically -->
+          <div class="wall-backdrop-halo" aria-hidden="true"></div>
+
           <!-- Studio Eccentric Orbital Halo Rings behind settled portrait -->
           <svg class="portrait-studio-rings" id="portraitStudioRings" viewBox="0 0 560 560" aria-hidden="true">
             <defs>
@@ -445,7 +447,7 @@
                     aria-label="Experience overview and live Cognizant tenure calculation">
                     <div class="stat-card-inner">
                       <!-- Front Face -->
-                      <div class="stat-card-face stat-front glass glow-border">
+                      <div class="stat-card-face stat-front">
                         <div class="stat-card-top">
                           <span class="stat-badge"><span class="badge-dot"></span>EXPERIENCE</span>
                           <span class="stat-flip-hint"><span class="flip-icon">↻</span> Live</span>
@@ -458,10 +460,9 @@
                       </div>
 
                       <!-- Back Face (Live Cognizant tenure + Live Clock + Middle Centered US project delivery line) -->
-                      <div class="stat-card-face stat-back glass glow-border">
+                      <div class="stat-card-face stat-back">
                         <div class="stat-back-header">
                           <div class="stat-back-title">
-                            <span class="stat-back-icon">💼</span>
                             <strong>Cognizant (PA)</strong>
                           </div>
                           <span class="live-pulse-badge"><span class="live-dot"></span>LIVE</span>
@@ -481,7 +482,7 @@
                     aria-label="AI tools utilized in daily engineering">
                     <div class="stat-card-inner">
                       <!-- Front Face -->
-                      <div class="stat-card-face stat-front glass glow-border">
+                      <div class="stat-card-face stat-front">
                         <div class="stat-card-top">
                           <span class="stat-badge"><span class="badge-dot"></span>AI ARSENAL</span>
                           <span class="stat-flip-hint"><span class="flip-icon">↻</span> Stack</span>
@@ -494,10 +495,9 @@
                       </div>
 
                       <!-- Back Face (2 rows x 3 columns grid for 6 AI tools) -->
-                      <div class="stat-card-face stat-back glass glow-border">
+                      <div class="stat-card-face stat-back">
                         <div class="stat-back-header">
                           <div class="stat-back-title">
-                            <span class="stat-back-icon">⚡</span>
                             <strong>AI Power Stack</strong>
                           </div>
                           <span class="stat-back-tag">5+ Tools</span>
@@ -520,10 +520,10 @@
                     aria-label="Live and in-progress projects overview">
                     <div class="stat-card-inner">
                       <!-- Front Face -->
-                      <div class="stat-card-face stat-front glass glow-border">
+                      <div class="stat-card-face stat-front">
                         <div class="stat-card-top">
                           <span class="stat-badge"><span class="badge-dot"></span>PROJECTS</span>
-                          <span class="stat-status-pill in-progress-pill">⚡ 1 In Progress</span>
+                          <span class="stat-status-pill in-progress-pill">1 In Progress</span>
                         </div>
                         <div class="stat-main">
                           <div class="num"><span data-count="2">0</span> <span class="unit">Live Projects</span></div>
@@ -532,10 +532,9 @@
                       </div>
 
                       <!-- Back Face (Detailed Real Projects) -->
-                      <div class="stat-card-face stat-back glass glow-border">
+                      <div class="stat-card-face stat-back">
                         <div class="stat-back-header">
                           <div class="stat-back-title">
-                            <span class="stat-back-icon">🚀</span>
                             <strong>AI Projects</strong>
                           </div>
                           <span class="stat-status-pill in-progress-pill">1 In Dev</span>
@@ -562,7 +561,7 @@
                     aria-label="Academic qualification and college details">
                     <div class="stat-card-inner">
                       <!-- Front Face -->
-                      <div class="stat-card-face stat-front glass glow-border">
+                      <div class="stat-card-face stat-front">
                         <div class="stat-card-top">
                           <span class="stat-badge"><span class="badge-dot"></span>EDUCATION</span>
                           <span class="stat-flip-hint"><span class="flip-icon">↻</span> Degree</span>
@@ -574,10 +573,9 @@
                       </div>
 
                       <!-- Back Face (College Name + Middle Line + Subline) -->
-                      <div class="stat-card-face stat-back glass glow-border">
+                      <div class="stat-card-face stat-back">
                         <div class="stat-back-header">
                           <div class="stat-back-title">
-                            <span class="stat-back-icon">🎓</span>
                             <strong>B.Tech (CSE)</strong>
                           </div>
                           <span class="edu-year-badge">2019 &ndash; 2023</span>
@@ -593,13 +591,138 @@
               </div>
             </section>
 
+            <!-- WHERE I AM WORKING NOW -->
+            <section id="current-role" class="wrap" aria-label="Where I Am Working Now">
+              <div class="section-head reveal">
+                <h2>Where I Am Working Now.</h2>
+                <p>AI-Augmented SDET at Cognizant, building AI-assisted test architecture for US-based enterprise systems.</p>
+              </div>
+
+              <div class="working-now-grid reveal">
+                <!-- Left: Interactive Physical Hanging Cognizant ID Card -->
+                <div class="working-id-stage" id="workingIdStage">
+                  <div class="lanyard-stage-glow" aria-hidden="true"></div>
+                  <div class="lanyard-ceiling-rule" aria-hidden="true"></div>
+                  <canvas class="lanyard-strap-canvas" id="lanyardCanvas" aria-hidden="true"></canvas>
+                  <img
+                    src="assets/images/cognizant-strap-tile.webp"
+                    alt=""
+                    id="lanyardStrapTex"
+                    class="lanyard-tex-preload"
+                    decoding="async"
+                    aria-hidden="true"
+                  />
+                  <div
+                    class="lanyard-rig"
+                    id="cognizantIdRig"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Interactive Cognizant ID Card — drag, pull, or hover to swing"
+                  >
+                    <div class="lanyard-clasp-layer" id="lanyardClaspLayer">
+                      <img
+                        src="assets/images/cognizant-clasp.webp"
+                        alt=""
+                        class="lanyard-clasp-img"
+                        decoding="async"
+                        aria-hidden="true"
+                      />
+                      <div class="lanyard-card-pivot" id="lanyardCardPivot">
+                        <div class="lanyard-card-offset">
+                          <div class="lanyard-card-3d" id="cognizantCard3d">
+                            <img
+                              src="assets/images/cognizant-card.webp"
+                              alt="Tapendu Pal — Cognizant Technology Solutions Associate ID Card"
+                              class="cognizant-id-img"
+                              decoding="async"
+                            />
+                            <div class="lanyard-glare" id="cognizantCardGlare" aria-hidden="true"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <img
+                        src="assets/images/cognizant-hook-front.webp"
+                        alt=""
+                        class="lanyard-hook-front"
+                        decoding="async"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: Open Editorial Role Details -->
+                <div class="working-details-card">
+                  <div class="working-kicker">
+                    <span class="working-kicker-item">
+                      <span class="working-kicker-dot" aria-hidden="true"></span>
+                      <span class="working-kicker-live">CURRENT ROLE</span>
+                    </span>
+                    <span class="working-kicker-item">
+                      <span class="working-kicker-sep" aria-hidden="true">&middot;</span>
+                      <span class="working-kicker-date">JUN 2024 &ndash; PRESENT</span>
+                    </span>
+                    <span class="working-kicker-item">
+                      <span class="working-kicker-sep" aria-hidden="true">&middot;</span>
+                      <span class="working-kicker-domain">US HEALTHCARE PORTFOLIO</span>
+                    </span>
+                  </div>
+
+                  <h3 class="working-role-title">Associate at Cognizant Technology Solutions</h3>
+                  <div class="working-role-subline">
+                    <span class="working-sub-primary">SDET &amp; Automation Test Engineer</span>
+                    <span class="working-kicker-item">
+                      <span class="working-kicker-sep" aria-hidden="true">&middot;</span>
+                      <span class="working-sub-domain">Salesforce &amp; Facets</span>
+                    </span>
+                  </div>
+                  <p class="working-summary">Driving test automation, quality engineering, and client-facing deliverables for US-based enterprise healthcare systems.</p>
+
+                  <div class="working-pillars">
+                    <div class="working-pillar">
+                      <span class="working-pillar-idx">01</span>
+                      <div class="working-pillar-body">
+                        <h4 class="working-pillar-title">Test Automation</h4>
+                        <p class="working-pillar-desc">Building scalable Java, Selenium, Playwright, and TestNG regression suites for enterprise web and CRM workflows.</p>
+                      </div>
+                    </div>
+                    <div class="working-pillar">
+                      <span class="working-pillar-idx">02</span>
+                      <div class="working-pillar-body">
+                        <h4 class="working-pillar-title">AI-Augmented QA</h4>
+                        <p class="working-pillar-desc">Integrating GitHub Copilot, Claude, and ChatGPT daily to accelerate script generation and build custom time-saving utility extensions.</p>
+                      </div>
+                    </div>
+                    <div class="working-pillar">
+                      <span class="working-pillar-idx">03</span>
+                      <div class="working-pillar-body">
+                        <h4 class="working-pillar-title">Client &amp; API Delivery</h4>
+                        <p class="working-pillar-desc">Managing US client deliverables, REST API validation via Postman, SQL data verification, and Agile release cycles.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="working-stack-tags" aria-label="Primary engineering stack">
+                    <span class="working-stack-tag">Java</span>
+                    <span class="working-stack-tag">Selenium</span>
+                    <span class="working-stack-tag">Playwright</span>
+                    <span class="working-stack-tag">Salesforce</span>
+                    <span class="working-stack-tag">Facets</span>
+                    <span class="working-stack-tag">Postman</span>
+                    <span class="working-stack-tag">SQL</span>
+                    <span class="working-stack-tag">AI-Native QA</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             <!-- ABOUT — bento -->
             <section id="about" class="wrap">
               <div class="section-head reveal">
                 <h2>Engineer first. AI-native by choice.</h2>
               </div>
               <div class="bento reveal">
-                <div class="glow-card glass">
+                <div class="about-editorial">
                   <p>Tech has always been the thing I gravitate to — not just as a job, but as a hobby. Somewhere in the
                     last
                     couple of years, AI stopped being a buzzword for me and became a daily working tool: I prompt,
@@ -610,7 +733,7 @@
                     working projects and exploring <strong>prompt engineering</strong>. Professionally, I bring the same
                     mindset into enterprise software engineering, building and validating systems at scale.</p>
                 </div>
-                <div class="glow-card glass illustration-tile" id="illusTile" role="button" tabindex="0"
+                <div class="illustration-tile" id="illusTile" role="button" tabindex="0"
                   aria-label="Interactive developer workstation — move your cursor around, or click to interact">
 
                   <!-- Left-side Ambient Infinite Scrolling Code Stream -->
@@ -999,16 +1122,6 @@
                       </g>
                     </g>
 
-                    <!-- Floating Tech Accents -->
-                    <g class="floating-tech">
-                      <text x="20" y="38" font-family="'IBM Plex Mono', monospace" font-size="12"
-                        fill="rgba(201,162,75,0.4)" class="illus-float-1">{ }</text>
-                      <text x="312" y="48" font-family="'IBM Plex Mono', monospace" font-size="10"
-                        fill="rgba(116,217,174,0.4)" class="illus-float-2">0101</text>
-                      <circle cx="328" cy="100" r="2.5" fill="rgba(255,107,157,0.3)" class="illus-float-1" />
-                    </g>
-                  </svg>
-
                   <p class="illus-caption mono" id="illusCaption">// status: <span id="statusLabel">focus mode —
                       coding...</span></p>
                 </div>
@@ -1022,7 +1135,7 @@
                 <p>AI-first tooling, backed by solid engineering fundamentals.</p>
               </div>
               <div class="mosaic reveal">
-                <div class="glow-card glass big" id="aiTile">
+                <div class="skill-group big" id="aiTile">
                   <h3>AI &amp; Prompt Engineering</h3>
                   <div class="blur-lines">
                     <p class="blur-line">Saves me real time on office work — I lean on it daily.</p>
@@ -1032,21 +1145,21 @@
                   <div class="chip-row"><span class="chip">GitHub Copilot</span><span class="chip">ChatGPT</span><span
                       class="chip">Claude</span><span class="chip">Prompt Engineering</span></div>
                 </div>
-                <div class="glow-card glass">
+                <div class="skill-group">
                   <h3>Automation &amp; Frameworks</h3>
                   <div class="chip-row"><span class="chip">Selenium</span><span class="chip">Playwright</span><span
                       class="chip">TestNG</span><span class="chip">JUnit</span></div>
                 </div>
-                <div class="glow-card glass">
+                <div class="skill-group">
                   <h3>QA &amp; PM Tools</h3>
                   <div class="chip-row"><span class="chip">Agile Accelerator</span><span class="chip">HP ALM</span><span
                       class="chip">Postman</span></div>
                 </div>
-                <div class="glow-card glass">
+                <div class="skill-group">
                   <h3>Platforms</h3>
                   <div class="chip-row"><span class="chip">Facets</span><span class="chip">Salesforce</span></div>
                 </div>
-                <div class="glow-card glass">
+                <div class="skill-group">
                   <h3>Domain &amp; Database</h3>
                   <div class="chip-row"><span class="chip">Healthcare</span><span class="chip">Claims</span><span
                       class="chip">EDI</span><span class="chip">SQL</span></div>
@@ -1054,7 +1167,7 @@
               </div>
             </section>
 
-            <!-- PROJECTS — horizontal gallery + dynamic modal -->
+            <!-- PROJECTS — minimal open gallery + dynamic modal -->
             <section id="projects" class="wrap">
               <div class="section-head reveal">
                 <h2>Projects powered by AI</h2>
@@ -1062,9 +1175,10 @@
               </div>
               <div class="gallery reveal">
                 <!-- Project 01: Live Facebook AI Auto-Reply Extension -->
-                <div class="proj-card glow-card glass" data-project="fb-extension">
+                <div class="proj-card" data-project="fb-extension">
                   <div>
                     <div class="proj-status-row">
+                      <span class="proj-index-num">01</span>
                       <span class="proj-badge-live-tag"><span class="badge-dot pulse-mint"></span>LIVE EXTENSION</span>
                     </div>
                     <h3>AI-Powered Facebook Auto-Reply Extension</h3>
@@ -1079,14 +1193,15 @@
                       <span class="tag">Contextual LLM</span>
                       <span class="tag">JavaScript</span>
                     </div>
-                    <div class="open-hint">click to view architecture →</div>
+                    <div class="open-hint">Architecture →</div>
                   </div>
                 </div>
 
                 <!-- Project 02: Live AI Test Script Recorder & Generator -->
-                <div class="proj-card glow-card glass" data-project="test-recorder">
+                <div class="proj-card" data-project="test-recorder">
                   <div>
                     <div class="proj-status-row">
+                      <span class="proj-index-num">02</span>
                       <span class="proj-badge-live-tag"><span class="badge-dot pulse-mint"></span>LIVE EXTENSION</span>
                     </div>
                     <h3>AI Test Script Recorder &amp; Code Generator</h3>
@@ -1102,16 +1217,16 @@
                       <span class="tag">XPath Synthesis</span>
                       <span class="tag">AI CodeGen</span>
                     </div>
-                    <div class="open-hint">click to view architecture →</div>
+                    <div class="open-hint">Architecture →</div>
                   </div>
                 </div>
 
                 <!-- Project 03: In Progress Autonomous QA Pipeline -->
-                <div class="proj-card glow-card glass" data-project="qa-agent">
+                <div class="proj-card" data-project="qa-agent">
                   <div>
                     <div class="proj-status-row">
-                      <span class="proj-badge-dev-tag"><span class="badge-dot pulse-gold"></span>ACTIVE
-                        DEVELOPMENT</span>
+                      <span class="proj-index-num">03</span>
+                      <span class="proj-badge-dev-tag"><span class="badge-dot pulse-gold"></span>ACTIVE DEVELOPMENT</span>
                     </div>
                     <h3>Autonomous Self-Healing QA Agent Pipeline</h3>
                     <p>An advanced autonomous AI agent system currently in active development — designed for
@@ -1125,7 +1240,7 @@
                       <span class="tag">Self-Healing Locators</span>
                       <span class="tag">Enterprise QA</span>
                     </div>
-                    <div class="open-hint">view development roadmap →</div>
+                    <div class="open-hint">Development roadmap →</div>
                   </div>
                 </div>
               </div>
@@ -1169,30 +1284,34 @@
               </div>
             </section>
 
-            <!-- EDUCATION — replaces the old Milestones/Achievements mix -->
+            <!-- EDUCATION — minimalist architectural columns -->
             <section id="education" class="wrap">
               <div class="section-head reveal">
                 <h2>Academic background</h2>
               </div>
               <div class="edu-grid reveal">
-                <div class="edu-card glow-card glass">
-                  <div class="edu-mark">B.Tech</div>
+                <div class="edu-card">
+                  <div class="edu-top-row">
+                    <span class="edu-mark">B.Tech</span>
+                    <span class="edu-duration mono">2019 &ndash; 2023</span>
+                  </div>
                   <h3>B.Tech, Computer Science &amp; Engineering</h3>
                   <div class="edu-org">Guru Nanak Institute of Technology, West Bengal</div>
-                  <span class="edu-duration mono">2019 – 2023</span>
                 </div>
-                <div class="edu-card glow-card glass">
-                  <div class="edu-mark">HS</div>
+                <div class="edu-card">
+                  <div class="edu-top-row">
+                    <span class="edu-mark">HS</span>
+                    <span class="edu-duration mono">2019</span>
+                  </div>
                   <h3>Higher Secondary Certificate — Science</h3>
                   <div class="edu-org">Harishchak High School, WBCHSE, West Bengal</div>
-                  <span class="edu-duration mono">2019</span>
                 </div>
               </div>
             </section>
 
-            <!-- CONTACT — two-column card (Meridian UI) -->
+            <!-- CONTACT — open editorial closer -->
             <section id="contact" class="wrap">
-              <div class="contact-card glow-card glass reveal">
+              <div class="contact-card reveal">
                 <div>
                   <h2>Let's build something.</h2>
                   <p>Open to conversations on AI-assisted engineering, automation, and anything built at the edge of the
